@@ -1,0 +1,19 @@
+分类,项目,许可证,仓库/来源,主要用途,优点,局限/风险,建议
+DSH生态,shutongX/dsh-perf,BSD-3-Clause,https://github.com/shutongX/dsh-perf,客户端按插件采集事件/定时器/rAF 耗时、模块加载与长帧；保存对比记录；按使用频率与开销给四象限建议,直接面向 DSH 客户端；已有记录与报告；按注册位置归因,需手动记录；React 渲染归调度器且排版绘制不计 JS；一键采纳会批量禁用并刷新；聊天 content-visibility 为实验项,引用/可选适配，不重做其采集
+DSH生态,PerryLink/dsh-fast,Apache-2.0,https://github.com/PerryLink/dsh-fast,宿主会话体检：加载段、spill、compaction、上下文与 LLM 缓存命中,只读公开事件；每事件 O(1)、定时采样、有界历史、脱敏；随会话可历史回看,宿主会话视角而非 UI 卡顿；发布到首次请求不等于端到端冷启动；spill 为启发式；LLM 缓存不等于渲染缓存,可选数据源与设计参考
+DSH生态,AlLHHH/dsh-perf-boost,MIT,https://github.com/AlLHHH/dsh-perf-boost,长对话离屏渲染、隐藏降帧、后台暂停定时器、媒体懒加载、会话列表节流、大会话预热等,直接渲染优化面最广；逐项披露副作用；有本地帧率自测,全局接管 rAF/setInterval 改变时序语义；离屏渲染或影响锚点；预热可能拖慢低配/机械盘；自测为一台机器，兼容验证较早版本,只作先例；需要时逐项做 A/B；不入默认依赖
+DSH生态,new-Beginner/dsh-plugin-chat-performance,MIT,https://github.com/new-Beginner/dsh-plugin-chat-performance,单条原生 content-visibility CSS 改善长对话离屏布局与绘制,改动面极小；不扫描正文；管理设置；卸载清理；明确证据边界,依赖内部 DOM 属性；当前 README 对照 DSH 0.1.5-rc.2；只减屏幕外渲染，不减少 DOM/JS/宿主成本；缺当前版本 trace,借最小权限和清理纪律；不作为现成收益
+DSH生态,regrevia/dsh-unlag,MIT,https://github.com/regrevia/dsh-unlag,免重启重建界面与热换插件代码，保留运行中 turn、队列与草稿；带 shim 和校验,解决长开变慢后的恢复；注意状态保留与安全校验,不是根因修复；改官方资源路由/热换/内部 shim 信任面大；可能只是清掉累积状态,不并入；作为长期累积场景的线索
+DSH生态,herenfor/dsh-runtime-tuning,MIT,https://github.com/herenfor/dsh-runtime-tuning,宿主内部多类运行时调优：工具执行、文件工具、沙箱/凭据保护、聊天界面等,深入宿主并强调真实会话验证,范围广且包含安全关键改动；不专注卡顿/加载,不纳入窄性能插件
+测量诊断,GoogleChrome/web-vitals,Apache-2.0,https://github.com/GoogleChrome/web-vitals,INP 等 Web 指标；attribution 可拆输入延迟/处理/呈现延迟,标准指标实现、可信归因、生态成熟,库非根因器；插件晚启动会错过早期指标；不能证明冷启动,INP 归因候选小依赖，与 LoAF/trace 合用
+测量诊断,aidenybai/react-scan,MIT,https://github.com/aidenybai/react-scan,扫描与可视化 React 不必要的重渲染,组件级重复渲染直观,开发/排查工具；不鼓励生产强开；追踪有显著开销；依赖 React 内部,仅开发/短期专项排查；不进常驻插件
+测量诊断,davidmarkclements/0x,MIT,https://github.com/davidmarkclements/0x,Node 单命令火焰图采样 CPU 热点,上手简单、交互式火焰图,只采 CPU 且仅 Node；看不到浏览器排版绘制；不适合常驻,P0/宿主热点离线工具
+测量诊断,clinicjs/node-clinic,MIT,https://github.com/clinicjs/node-clinic,Node doctor/bubbleprof/flame 诊断套件,对事件循环/异步/CPU 有引导式诊断,只覆盖宿主；需复现运行且较重；更新活跃度较低,Lab 工具，不进运行时
+测量诊断,jlfwong/speedscope,MIT,https://github.com/jlfwong/speedscope,多种性能 profile 的交互式查看器,可查看 Chrome/Node cpuprofile,只读查看器不采样,离线分析出口，无需依赖
+测量诊断,meta/memlab,MIT,https://github.com/meta/memlab,JavaScript 内存泄漏查找与堆快照分析,能发现只看帧率看不到的长期堆增长,场景脚本/集成成本；快照与分析重；非常驻,有疑似泄漏时做 lab
+调度/并发/缓存,astoilkov/main-thread-scheduling,MIT,https://github.com/astoilkov/main-thread-scheduling,主线程让步与任务优先级 API 思路,适合合作代码把任务切片；概念清晰,不能自动拆分同步大循环；回退调度增加延迟/复杂度；现代 Chromium 可先 feature-detect 原生 scheduler.yield,借思路或作薄封装回退；只用于合作代码
+调度/并发/缓存,sindresorhus/p-queue,MIT,https://github.com/sindresorhus/p-queue,Promise 并发、优先级、队列控制,防止宿主侧多个异步任务挤在一起,不把 CPU 移出线程、不能抢占当前任务；小需求增依赖不值,确有多任务争用再评估
+调度/并发/缓存,isaacs/node-lru-cache,BlueOak-1.0.0,https://github.com/isaacs/node-lru-cache,按条目/大小/TTL 的有界 LRU 缓存,成熟；可限制无界缓存膨胀,不是 MIT 需留许可声明；失效/版本错会返回旧数据；Node 侧库,宿主播派生数据有界缓存候选
+长列表/加载,TanStack/virtual,MIT,https://github.com/TanStack/virtual,Headless 虚拟列表/动态尺寸测量,多框架、灵活；上游虚拟化可选基础,接管滚动锚定/跳转/折叠/选择/查找/流式尾部；插件不宜替换核心列表；先证明瓶颈,上游改造参考，不进首版插件
+长列表/加载,petyosi/react-virtuoso,MIT（README；API 字段当时为空）,https://github.com/petyosi/react-virtuoso,较完整的 React 虚拟列表/表格/栅格,开箱功能多，动态高度集成省事,同样改核心列表结构；需重验 DSH 滚动语义；直接用前从发布包复核许可,作为 TanStack Virtual 备选，不并行引入
+长列表/加载,cspotcode/v8-compile-cache-lib,MIT,https://github.com/cspotcode/v8-compile-cache-lib,持久化 V8 编译缓存以减少重复编译,思路直接对应加载慢；项目小,维护久未活跃；Node 24 有 module.enableCompileCache 可用；不影响已完成的宿主启动,不引为依赖；插件自身入口测内建能力

@@ -1,0 +1,4 @@
+node_modules/
+.research/
+*.tgz
+.DS_Store
