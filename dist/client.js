@@ -99,6 +99,14 @@ var __dshOptimizerClient = (() => {
     "update.status.updated": "已更新",
     "update.status.restartRequired": "需要重启",
     "update.status.error": "更新检查失败",
+    "sidebar.title": "更新",
+    "sidebar.dialogTitle": "软件更新",
+    "sidebar.close": "关闭更新面板",
+    "sidebar.idle": "自动更新已开启",
+    "sidebar.checking": "正在检查更新…",
+    "sidebar.available": "发现新版本 v{version}",
+    "sidebar.failed": "检查失败 · 点击查看",
+    "sidebar.restart": "已安装，等待重启",
     "update.next": "下次自动检查：{time}",
     "update.autoOff": "自动检查已关闭",
     "update.lastCheck": "上次检查：{time}",
@@ -106,7 +114,7 @@ var __dshOptimizerClient = (() => {
     "diag.title": "本地性能诊断",
     "diag.subtitle": "先测量，再优化；不靠猜",
     "diag.label": "启用性能采样",
-    "diag.desc": "显示一个小型悬浮窗，并采样帧间隔、长任务、DOM 节点数与 JS 堆。默认关闭；关闭时不会启动采样循环。数据只留在当前页面的内存里，关闭或刷新即消失。",
+    "diag.desc": "显示悬浮窗并采样帧间隔、长任务、DOM 节点数与 JS 堆。开启时还按场景保留最近样本：工作区/会话行点击和文本输入到下一帧的延迟、连续滚动时的帧间隔，并在浏览器支持时采集 Event Timing 与长动画帧。默认关闭；关闭时不挂采样监听、不跑采样循环；数据只留在当前页面的内存里。",
     "diag.live": "实时采样中",
     "diag.idle": "等待启动",
     "diag.fps": "FPS",
@@ -123,6 +131,24 @@ var __dshOptimizerClient = (() => {
     "diag.resources": "已观测资源",
     "diag.updated": "约每 0.5 秒刷新",
     "diag.longtaskUnsupported": "此浏览器不支持长任务观察",
+    "diag.scenariosTitle": "分场景样本（当前页面内存）",
+    "diag.scene.workspace": "工作区行切换",
+    "diag.scene.session": "会话切换",
+    "diag.scene.scroll": "连续滚动",
+    "diag.scene.typing": "长文本输入",
+    "diag.noSamples": "尚未采样",
+    "diag.sceneValue": "{count} 次 · p95 {p95} ms · 最慢 {worst} ms",
+    "diag.scrollValue": "{sessions} 段 · {fps} FPS · p95 帧 {p95} ms",
+    "diag.eventTiming": "慢交互（Event Timing ≥16 ms）",
+    "diag.eventUnsupported": "当前浏览器不支持",
+    "diag.eventValue": "p95 {p95} ms · 最慢 {worst} ms",
+    "diag.loaf": "长动画帧（LoAF）",
+    "diag.loafUnsupported": "当前浏览器不支持",
+    "diag.loafValue": "{count} 个 · 总时长 {duration} ms · 阻塞 {blocking} ms",
+    "diag.export": "导出脱敏诊断报告",
+    "diag.exportHint": "本机 JSON；不含文字、标题、ID、URL 或 Cookie",
+    "diag.exportFailed": "导出失败",
+    "diag.privacyNote": "每场景最多保留 360 个样本；点击/输入延迟量自事件捕获到第二次 rAF，不等于浏览器 INP；Event Timing 只记录 ≥16 ms 的交互。",
     "footer.note": "界面设置只保存在这个浏览器；更新偏好保存在 DSH 主机。不上传其他数据、不改网关或模型配置",
     "footer.reset": "恢复默认设置",
     "hud.zoomOut": "缩小界面",
@@ -186,6 +212,14 @@ var __dshOptimizerClient = (() => {
     "update.status.updated": "Updated",
     "update.status.restartRequired": "Restart required",
     "update.status.error": "Update check failed",
+    "sidebar.title": "Updates",
+    "sidebar.dialogTitle": "Software update",
+    "sidebar.close": "Close update panel",
+    "sidebar.idle": "Automatic updates on",
+    "sidebar.checking": "Checking for updates…",
+    "sidebar.available": "New version v{version} available",
+    "sidebar.failed": "Check failed · click for details",
+    "sidebar.restart": "Installed · restart required",
     "update.next": "Next automatic check: {time}",
     "update.autoOff": "Automatic checks are off",
     "update.lastCheck": "Last checked: {time}",
@@ -193,7 +227,7 @@ var __dshOptimizerClient = (() => {
     "diag.title": "Local diagnostics",
     "diag.subtitle": "Measure first, then optimize",
     "diag.label": "Enable performance sampling",
-    "diag.desc": "Shows a small status pill and samples frame intervals, long tasks, DOM nodes and JS heap. Off by default; no sampling loop runs while off. Data stays in this page's memory and vanishes on reload or when turned off.",
+    "diag.desc": "Shows a status pill and samples frame intervals, long tasks, DOM nodes and JS heap. When on, it also keeps recent per-scenario samples: workspace/session row clicks and text input until the next frame, frame gaps during continuous scrolling, and Event Timing plus long animation frames where the browser supports them. Off by default; no sampling listeners or loop run while off, and data stays in this page's memory.",
     "diag.live": "Sampling live",
     "diag.idle": "Waiting to start",
     "diag.fps": "FPS",
@@ -210,6 +244,24 @@ var __dshOptimizerClient = (() => {
     "diag.resources": "Resources observed",
     "diag.updated": "refreshes about every 0.5s",
     "diag.longtaskUnsupported": "Long-task observation is unavailable in this browser",
+    "diag.scenariosTitle": "Per-scenario samples (in this page only)",
+    "diag.scene.workspace": "Workspace row switch",
+    "diag.scene.session": "Session switch",
+    "diag.scene.scroll": "Continuous scroll",
+    "diag.scene.typing": "Long-text input",
+    "diag.noSamples": "No samples yet",
+    "diag.sceneValue": "{count} samples · p95 {p95} ms · worst {worst} ms",
+    "diag.scrollValue": "{sessions} bursts · {fps} FPS · p95 frame {p95} ms",
+    "diag.eventTiming": "Slow interactions (Event Timing ≥16 ms)",
+    "diag.eventUnsupported": "Unavailable in this browser",
+    "diag.eventValue": "p95 {p95} ms · worst {worst} ms",
+    "diag.loaf": "Long animation frames (LoAF)",
+    "diag.loafUnsupported": "Unavailable in this browser",
+    "diag.loafValue": "{count} frames · {duration} ms total · {blocking} ms blocking",
+    "diag.export": "Export sanitized report",
+    "diag.exportHint": "Local JSON; no text, titles, IDs, URLs or cookies",
+    "diag.exportFailed": "Export failed",
+    "diag.privacyNote": "Up to 360 samples per scenario; click/input latency runs from event capture to the second rAF, not browser INP; Event Timing records only interactions ≥16 ms.",
     "footer.note": "UI settings live only in this browser; update preferences live on the DSH host. No other uploads or gateway or model changes",
     "footer.reset": "Restore defaults",
     "hud.zoomOut": "Zoom out",
@@ -403,6 +455,16 @@ html[data-dsh-optimizer-reduce-motion] [data-chat-flow] * {
 .dso-stat dd.is-small { font-size: 11.5px; font-weight: 500; padding-top: 3px; color: var(--dso-muted); }
 .dso-diag-note { margin: 7px 0 0; color: var(--dso-faint); font-size: 10.5px; line-height: 1.55; }
 .dso-diag-load { margin: 6px 0 0; color: var(--dso-muted); font-size: 10.5px; line-height: 1.55; font-variant-numeric: tabular-nums; }
+.dso-diag-scenarios { margin-top: 10px; padding-top: 10px; border-top: 1px solid color-mix(in srgb, var(--dso-border) 62%, transparent); }
+.dso-diag-scenarios-title { margin-bottom: 6px; color: var(--dso-muted); font-size: 10.5px; font-weight: 600; }
+.dso-scenarios { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: 0; }
+.dso-scenario { min-width: 0; padding: 7px 8px; border: 1px solid color-mix(in srgb, var(--dso-border) 55%, transparent); border-radius: 7px; background: var(--dso-layer); }
+.dso-scenario dt { color: var(--dso-muted); font-size: 10px; line-height: 1.4; }
+.dso-scenario dd { margin: 2px 0 0; color: var(--dso-text); font-size: 10.5px; font-weight: 550; line-height: 1.5; font-variant-numeric: tabular-nums; }
+.dso-diag-observation { margin: 7px 0 0; color: var(--dso-muted); font-size: 10.5px; line-height: 1.55; }
+.dso-diag-observation span { font-weight: 600; color: var(--dso-text); }
+.dso-diag-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 9px; margin-top: 9px; }
+.dso-diag-hint { color: var(--dso-faint); font-size: 10px; line-height: 1.5; }
 
 .dso-update-select {
   height: 32px; min-width: 112px; padding: 0 9px; border: 1px solid var(--dso-border); border-radius: 8px;
@@ -434,6 +496,74 @@ html[data-dsh-optimizer-reduce-motion] [data-chat-flow] * {
 .dso-update-meta { margin: 7px 0 0; color: var(--dso-faint); font-size: 10.5px; line-height: 1.5; font-variant-numeric: tabular-nums; }
 .dso-update-meta a { color: var(--dso-accent); text-decoration: none; }
 .dso-update-meta a:hover { text-decoration: underline; }
+
+/* ---- sidebar update entry ---- */
+.dso-side-update {
+  --dso-accent: var(--dsw-alias-brand-primary, #4d6bfe);
+  --dso-text: var(--dsw-alias-label-primary, #1c2028);
+  --dso-muted: var(--dsw-alias-label-secondary, #6b7280);
+  --dso-faint: var(--dsw-alias-label-tertiary, #9198a5);
+  --dso-layer: var(--dsw-alias-bg-layer-1, #ffffff);
+  --dso-layer-2: var(--dsw-alias-bg-layer-2, #f6f7f9);
+  --dso-border: var(--dsw-alias-border-l2, rgba(120, 130, 148, 0.22));
+  --dso-hover: var(--dsw-alias-interactive-bg-hover, rgba(120, 130, 148, 0.1));
+  position: relative;
+  min-width: 0;
+  color: var(--dso-text);
+  font: inherit;
+  line-height: 1.45;
+}
+.dso-side-update *, .dso-side-update *::before, .dso-side-update *::after { box-sizing: border-box; }
+.dso-side-update button, .dso-side-update select { font: inherit; }
+.dso-side-update-trigger {
+  display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0;
+  margin: 0; padding: 7px 12px; border: 0; border-radius: 9px;
+  background: transparent; color: inherit; text-align: left; cursor: pointer;
+}
+.dso-side-update-trigger:hover { background: var(--dso-hover); }
+.dso-side-update-trigger:focus-visible { outline: 2px solid var(--dso-accent); outline-offset: 2px; }
+.dso-side-update-icon { position: relative; flex: none; width: 24px; height: 24px; display: grid; place-items: center; color: var(--dso-muted); }
+.dso-side-update-icon svg { width: 18px; height: 18px; display: block; }
+.dso-side-update-icon.is-accent { color: var(--dso-accent); }
+.dso-side-update-icon.is-ok { color: #2b8a5a; }
+.dso-side-update-icon.is-warn { color: #c94a4a; }
+.dso-side-update-dot {
+  position: absolute; right: 0; bottom: 0; width: 6px; height: 6px; border-radius: 50%;
+  background: var(--dso-faint); box-shadow: 0 0 0 1.5px var(--dsw-alias-bg-layer-1, #fff);
+}
+.dso-side-update-dot.is-accent { background: var(--dso-accent); }
+.dso-side-update-dot.is-ok { background: #30a46c; }
+.dso-side-update-dot.is-warn { background: #d14343; }
+.dso-side-update-dot.is-busy { background: var(--dso-accent); opacity: .65; }
+.dso-side-update-copy { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.dso-side-update-label { font-size: 12.5px; font-weight: 550; line-height: 1.45; color: var(--dso-text); }
+.dso-side-update-summary { margin-top: 1px; font-size: 10.5px; line-height: 1.45; color: var(--dso-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dso-side-update-badge { flex: none; max-width: 72px; padding: 1px 6px; border-radius: 999px; background: color-mix(in srgb, var(--dso-accent) 12%, transparent); color: var(--dso-accent); font-size: 10px; font-weight: 650; line-height: 1.55; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dso-side-update.is-rail { display: flex; justify-content: center; }
+.dso-side-update.is-rail .dso-side-update-trigger { width: 36px; height: 36px; justify-content: center; padding: 0; margin: 2px 0; }
+.dso-side-update.is-rail .dso-side-update-icon { width: 24px; height: 24px; }
+
+.dso-side-update-scrim { position: fixed; inset: 0; z-index: 1000; background: transparent; }
+.dso-side-update-pop {
+  position: fixed; left: 14px; bottom: 70px; z-index: 1001; width: min(326px, calc(100vw - 24px));
+  padding: 14px; border: 1px solid var(--dso-border); border-radius: 14px;
+  background: var(--dso-layer); color: var(--dso-text);
+  box-shadow: 0 18px 55px rgba(20, 28, 45, .22), 0 2px 8px rgba(20, 28, 45, .1);
+  font: inherit; font-size: 12.5px; line-height: 1.5; text-align: left;
+}
+.dso-side-update-pop .dso-update-select { height: 30px; min-width: 108px; }
+.dso-side-update-pop-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.dso-side-update-pop-title { font-size: 13.5px; font-weight: 650; }
+.dso-side-update-close { width: 26px; height: 26px; padding: 0; border: 0; border-radius: 7px; background: transparent; color: var(--dso-muted) !important; font-size: 20px !important; line-height: 1; cursor: pointer; }
+.dso-side-update-close:hover { background: var(--dso-hover); color: var(--dso-text) !important; }
+.dso-side-update-close:focus-visible { outline: 2px solid var(--dso-accent); outline-offset: 1px; }
+.dso-side-update-pref { margin: 11px 0 0; padding: 4px 10px; border: 1px solid color-mix(in srgb, var(--dso-border) 70%, transparent); border-radius: 9px; background: var(--dso-layer-2); }
+.dso-side-update-pref-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 0; font-size: 11.5px; }
+.dso-side-update-pref-row + .dso-side-update-pref-row { border-top: 1px solid color-mix(in srgb, var(--dso-border) 55%, transparent); }
+.dso-side-update-pref-row > span, .dso-side-update-pref-row > label { color: var(--dso-text); }
+.dso-side-update-pop .dso-switch { flex: none; }
+.dso-side-update-pop .dso-update-select:disabled { opacity: .45; cursor: not-allowed; }
+.dso-side-update-pop .dso-update-actions { margin-top: 12px; }
 
 .dso-footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 9px 16px; padding: 6px 2px 0; }
 .dso-footer-note { color: var(--dso-faint); font-size: 11px; display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
@@ -480,12 +610,14 @@ html[data-dsh-optimizer-reduce-motion] [data-chat-flow] * {
 
 @media (max-width: 680px) {
   .dso-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .dso-scenarios { grid-template-columns: minmax(0, 1fr); }
   .dso-card-body { padding-left: 17px; }
   .dso-hero-title { font-size: 17px; }
   .dso-hud { top: 48px; right: 8px; }
+  .dso-side-update-pop { left: 12px; right: 12px; width: auto; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .dso-settings *, .dso-hud * { transition: none !important; animation: none !important; }
+  .dso-settings *, .dso-hud *, .dso-side-update * { transition: none !important; animation: none !important; }
 }
 `;
   function installStyles(doc) {
@@ -899,6 +1031,10 @@ html[data-dsh-optimizer-reduce-motion] [data-chat-flow] * {
   // src/client/perf-monitor.js
   var FRAME_WINDOW = 240;
   var EMIT_INTERVAL_MS = 500;
+  var SCENARIO_WINDOW = 360;
+  var SCROLL_QUIET_MS = 250;
+  var EVENT_DURATION_THRESHOLD = 16;
+  var REPORT_SCHEMA = "dsh-optimizer/diagnostics@1";
   function summarizeFrameIntervals(intervals) {
     const frames = Array.from(intervals).filter((value) => Number.isFinite(value) && value > 0);
     if (frames.length === 0) return { fps: 0, p95: 0, worst: 0 };
@@ -908,6 +1044,18 @@ html[data-dsh-optimizer-reduce-motion] [data-chat-flow] * {
       fps: Math.round(1e3 / mean),
       p95: Number(sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.95))].toFixed(1)),
       worst: Number(Math.max(...frames).toFixed(1))
+    };
+  }
+  function summarizeLatencies(values) {
+    const samples = Array.from(values).filter((value) => Number.isFinite(value) && value >= 0);
+    if (samples.length === 0) return { count: 0, mean: 0, p95: 0, worst: 0 };
+    const sorted = [...samples].sort((a, b) => a - b);
+    const mean = samples.reduce((sum, value) => sum + value, 0) / samples.length;
+    return {
+      count: samples.length,
+      mean: Number(mean.toFixed(1)),
+      p95: Number(sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.95))].toFixed(1)),
+      worst: Number(Math.max(...samples).toFixed(1))
     };
   }
   function summarizePageLoad(navigation, firstPaint, resourceCount) {
@@ -922,6 +1070,21 @@ html[data-dsh-optimizer-reduce-motion] [data-chat-flow] * {
       resources: Number.isFinite(resourceCount) && resourceCount >= 0 ? Math.round(resourceCount) : null
     };
   }
+  var round = (value) => Number(Number(value).toFixed(1));
+  var samplesForReport = (values) => Array.from(values).filter((value) => Number.isFinite(value) && value >= 0).map(round);
+  function emptyScenarios() {
+    const empty = summarizeLatencies([]);
+    return {
+      workspace: { summary: { ...empty } },
+      session: { summary: { ...empty } },
+      typing: { summary: { ...empty } },
+      scroll: { sessions: 0, summary: summarizeFrameIntervals([]) }
+    };
+  }
+  function pushBounded(list, value) {
+    list.push(value);
+    if (list.length > SCENARIO_WINDOW) list.splice(0, list.length - SCENARIO_WINDOW);
+  }
   function createPerfMonitor({ window: win, document: doc }) {
     let running = false;
     let disposed = false;
@@ -931,8 +1094,22 @@ html[data-dsh-optimizer-reduce-motion] [data-chat-flow] * {
     let intervals = [];
     let longTasks = 0;
     let longTaskMs = 0;
-    let longTaskObserver = null;
+    let observations = [];
     let longTasksSupported = false;
+    let eventTimingSupported = false;
+    let loafSupported = false;
+    let interactionDurations = /* @__PURE__ */ new Map();
+    let loafCount = 0;
+    let loafDurationMs = 0;
+    let loafBlockingMs = 0;
+    let loafWorstMs = 0;
+    let workspaceSamples = [];
+    let sessionSamples = [];
+    let typingSamples = [];
+    let scrollFrames = [];
+    let scrollSessions = 0;
+    let scrollUntil = 0;
+    let generation = 0;
     let visibilityBound = false;
     const listeners = /* @__PURE__ */ new Set();
     const startup = readPageLoad();
@@ -944,6 +1121,11 @@ html[data-dsh-optimizer-reduce-motion] [data-chat-flow] * {
       longTasks: 0,
       longTaskMs: 0,
       longTasksSupported: false,
+      eventTimingSupported: false,
+      interactions: summarizeLatencies([]),
+      loafSupported: false,
+      longAnimationFrames: { count: 0, durationMs: 0, blockingMs: 0, worstMs: 0 },
+      scenarios: emptyScenarios(),
       nodes: 0,
       heapMb: null,
       startup
@@ -960,6 +1142,13 @@ html[data-dsh-optimizer-reduce-motion] [data-chat-flow] * {
         return summarizePageLoad(null, null, void 0);
       }
     }
+    function now() {
+      try {
+        return win.performance?.now?.() ?? Date.now();
+      } catch {
+        return Date.now();
+      }
+    }
     function emit() {
       snapshot = { ...snapshot };
       for (const listener of [...listeners]) {
@@ -968,6 +1157,14 @@ html[data-dsh-optimizer-reduce-motion] [data-chat-flow] * {
         } catch {
         }
       }
+    }
+    function scenariosSnapshot() {
+      return {
+        workspace: { summary: summarizeLatencies(workspaceSamples) },
+        session: { summary: summarizeLatencies(sessionSamples) },
+        typing: { summary: summarizeLatencies(typingSamples) },
+        scroll: { sessions: scrollSessions, summary: summarizeFrameIntervals(scrollFrames) }
+      };
     }
     function read() {
       let nodes = 0;
@@ -987,11 +1184,21 @@ html[data-dsh-optimizer-reduce-motion] [data-chat-flow] * {
         longTasks,
         longTaskMs: Number(longTaskMs.toFixed(1)),
         longTasksSupported,
+        eventTimingSupported,
+        interactions: summarizeLatencies([...interactionDurations.values()]),
+        loafSupported,
+        longAnimationFrames: {
+          count: loafCount,
+          durationMs: round(loafDurationMs),
+          blockingMs: round(loafBlockingMs),
+          worstMs: round(loafWorstMs)
+        },
+        scenarios: scenariosSnapshot(),
         nodes,
         heapMb,
         startup
       };
-      lastEmit = win.performance?.now?.() ?? Date.now();
+      lastEmit = now();
       emit();
     }
     function onFrame(timestamp) {
@@ -1002,75 +1209,261 @@ html[data-dsh-optimizer-reduce-motion] [data-chat-flow] * {
         if (delta > 0 && delta < 2e3) {
           intervals.push(delta);
           if (intervals.length > FRAME_WINDOW) intervals.splice(0, intervals.length - FRAME_WINDOW);
+          if (scrollUntil > 0 && timestamp <= scrollUntil) pushBounded(scrollFrames, delta);
         }
       }
       lastFrame = timestamp;
-      if (timestamp - lastEmit >= EMIT_INTERVAL_MS) read();
+      if (now() - lastEmit >= EMIT_INTERVAL_MS) read();
       rafId = win.requestAnimationFrame(onFrame);
     }
     function onVisibility() {
       lastFrame = 0;
-      if (doc.hidden) {
-        intervals = [];
+      if (doc.hidden) intervals = [];
+    }
+    function observe(type, onEntries, extra = {}) {
+      try {
+        if (typeof win.PerformanceObserver !== "function") return false;
+        const supported = win.PerformanceObserver.supportedEntryTypes;
+        if (Array.isArray(supported) && !supported.includes(type)) return false;
+        const observer = new win.PerformanceObserver((list) => onEntries(list.getEntries()));
+        observer.observe({ type, buffered: false, ...extra });
+        observations.push(observer);
+        return true;
+      } catch {
+        return false;
       }
     }
-    function startObserver() {
-      if (longTasksSupported) return;
-      try {
-        if (typeof win.PerformanceObserver !== "function") return;
-        const supported = win.PerformanceObserver.supportedEntryTypes;
-        if (Array.isArray(supported) && !supported.includes("longtask")) return;
-        longTaskObserver = new win.PerformanceObserver((list) => {
-          for (const entry of list.getEntries()) {
-            longTasks += 1;
-            longTaskMs += Number(entry.duration) || 0;
-          }
-        });
-        longTaskObserver.observe({ type: "longtask", buffered: false });
-        longTasksSupported = true;
-      } catch {
-        longTaskObserver = null;
-        longTasksSupported = false;
+    function onLongTask(entries) {
+      for (const entry of entries) {
+        longTasks += 1;
+        longTaskMs += Number(entry.duration) || 0;
       }
+    }
+    function onEventTimings(entries) {
+      for (const entry of entries) {
+        const id = Number(entry.interactionId);
+        const duration = Number(entry.duration);
+        if (!(id > 0) || !Number.isFinite(duration) || duration < 0) continue;
+        if (duration > (interactionDurations.get(id) ?? 0)) interactionDurations.set(id, duration);
+      }
+      while (interactionDurations.size > SCENARIO_WINDOW) {
+        const oldest = interactionDurations.keys().next().value;
+        interactionDurations.delete(oldest);
+      }
+    }
+    function onLongAnimationFrame(entries) {
+      for (const entry of entries) {
+        const duration = Number(entry.duration);
+        if (!Number.isFinite(duration) || duration < 0) continue;
+        loafCount += 1;
+        loafDurationMs += duration;
+        loafBlockingMs += Number(entry.blockingDuration) || 0;
+        loafWorstMs = Math.max(loafWorstMs, duration);
+      }
+    }
+    function startObservers() {
+      longTasksSupported = observe("longtask", onLongTask);
+      eventTimingSupported = observe("event", onEventTimings, { durationThreshold: EVENT_DURATION_THRESHOLD });
+      loafSupported = observe("long-animation-frame", onLongAnimationFrame);
+    }
+    function measureNextPaint(kind) {
+      if (!running) return;
+      const startedAt = now();
+      const mine = generation;
+      const list = kind === "workspace" ? workspaceSamples : kind === "session" ? sessionSamples : typingSamples;
+      try {
+        win.requestAnimationFrame(() => {
+          if (!running || mine !== generation) return;
+          win.requestAnimationFrame(() => {
+            if (!running || mine !== generation) return;
+            const duration = now() - startedAt;
+            if (Number.isFinite(duration) && duration >= 0) pushBounded(list, duration);
+          });
+        });
+      } catch {
+      }
+    }
+    function isInteractiveTarget(target, row) {
+      if (!target?.closest || target === row) return true;
+      return target.closest('button, a, [role="button"], [role="menuitem"]') === null;
+    }
+    function onClick(event) {
+      try {
+        if (!running || Number.isFinite(event?.button) && event.button !== 0) return;
+        const target = event?.target;
+        if (!target?.closest) return;
+        const row = target.closest("[data-row-key]");
+        if (!row || !isInteractiveTarget(target, row)) return;
+        const key = row.getAttribute?.("data-row-key") ?? "";
+        if (key.startsWith("workspace:")) measureNextPaint("workspace");
+        else if (key.startsWith("session:")) measureNextPaint("session");
+      } catch {
+      }
+    }
+    function onInput(event) {
+      try {
+        if (!running) return;
+        const target = event?.target;
+        if (!target) return;
+        const tag = String(target.tagName ?? "").toUpperCase();
+        const editable = tag === "TEXTAREA" || tag === "INPUT" || target.isContentEditable === true || typeof target.closest === "function" && target.closest('[contenteditable="true"]') !== null;
+        if (editable) measureNextPaint("typing");
+      } catch {
+      }
+    }
+    function onScroll() {
+      if (!running) return;
+      const current = now();
+      if (current > scrollUntil) scrollSessions += 1;
+      scrollUntil = current + SCROLL_QUIET_MS;
+    }
+    function addListeners() {
+      if (visibilityBound) return;
+      doc.addEventListener("visibilitychange", onVisibility);
+      doc.addEventListener("click", onClick, true);
+      doc.addEventListener("input", onInput, true);
+      doc.addEventListener("scroll", onScroll, { capture: true, passive: true });
+      visibilityBound = true;
+    }
+    function removeListeners() {
+      if (!visibilityBound) return;
+      doc.removeEventListener("visibilitychange", onVisibility);
+      doc.removeEventListener("click", onClick, true);
+      doc.removeEventListener("input", onInput, true);
+      doc.removeEventListener("scroll", onScroll, { capture: true, passive: true });
+      visibilityBound = false;
     }
     function start() {
       if (running || disposed) return;
+      generation += 1;
       running = true;
       intervals = [];
       longTasks = 0;
       longTaskMs = 0;
+      observations = [];
+      longTasksSupported = false;
+      eventTimingSupported = false;
+      loafSupported = false;
+      interactionDurations = /* @__PURE__ */ new Map();
+      loafCount = 0;
+      loafDurationMs = 0;
+      loafBlockingMs = 0;
+      loafWorstMs = 0;
+      workspaceSamples = [];
+      sessionSamples = [];
+      typingSamples = [];
+      scrollFrames = [];
+      scrollSessions = 0;
+      scrollUntil = 0;
       lastFrame = 0;
-      startObserver();
-      if (!visibilityBound) {
-        doc.addEventListener("visibilitychange", onVisibility);
-        visibilityBound = true;
-      }
+      startObservers();
+      addListeners();
       read();
       rafId = win.requestAnimationFrame(onFrame);
     }
     function stop() {
+      generation += 1;
       if (!running) {
         snapshot = { ...snapshot, running: false };
         return;
       }
       running = false;
-      if (rafId) win.cancelAnimationFrame(rafId);
-      rafId = 0;
-      if (longTaskObserver) {
+      if (rafId) {
         try {
-          longTaskObserver.disconnect();
+          win.cancelAnimationFrame(rafId);
         } catch {
         }
-        longTaskObserver = null;
       }
+      rafId = 0;
+      for (const observer of observations) {
+        try {
+          observer.disconnect();
+        } catch {
+        }
+      }
+      observations = [];
+      removeListeners();
       longTasksSupported = false;
-      if (visibilityBound) {
-        doc.removeEventListener("visibilitychange", onVisibility);
-        visibilityBound = false;
-      }
+      eventTimingSupported = false;
+      loafSupported = false;
+      interactionDurations = /* @__PURE__ */ new Map();
+      loafCount = 0;
+      loafDurationMs = 0;
+      loafBlockingMs = 0;
+      loafWorstMs = 0;
+      workspaceSamples = [];
+      sessionSamples = [];
+      typingSamples = [];
+      scrollFrames = [];
+      scrollSessions = 0;
+      scrollUntil = 0;
       intervals = [];
-      snapshot = { ...snapshot, running: false, fps: 0, p95: 0, worst: 0, longTasks: 0, longTaskMs: 0 };
+      snapshot = {
+        ...snapshot,
+        running: false,
+        fps: 0,
+        p95: 0,
+        worst: 0,
+        longTasks: 0,
+        longTaskMs: 0,
+        longTasksSupported: false,
+        eventTimingSupported: false,
+        interactions: summarizeLatencies([]),
+        loafSupported: false,
+        longAnimationFrames: { count: 0, durationMs: 0, blockingMs: 0, worstMs: 0 },
+        scenarios: emptyScenarios()
+      };
       emit();
+    }
+    function getReport(meta = {}) {
+      const viewport = {
+        width: Number.isFinite(win.innerWidth) ? Math.round(win.innerWidth) : null,
+        height: Number.isFinite(win.innerHeight) ? Math.round(win.innerHeight) : null,
+        devicePixelRatio: Number.isFinite(win.devicePixelRatio) ? Number(win.devicePixelRatio.toFixed(2)) : null
+      };
+      let prefersReducedMotion = null;
+      try {
+        if (typeof win.matchMedia === "function") prefersReducedMotion = win.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      } catch {
+      }
+      return {
+        schema: REPORT_SCHEMA,
+        capturedAt: meta.capturedAt ?? (/* @__PURE__ */ new Date()).toISOString(),
+        tool: { name: "dsh-optimizer", version: String(meta.version ?? "unknown") },
+        environment: { viewport, prefersReducedMotion },
+        sampling: {
+          diagnosticsEnabled: running,
+          frameSamples: intervals.length,
+          sampleLimitPerScenario: SCENARIO_WINDOW,
+          eventTimingThresholdMs: EVENT_DURATION_THRESHOLD,
+          scenarioLatency: "capture-event-to-second-animation-frame",
+          scenarioScroll: "animation-frame gaps while a scroll burst is active"
+        },
+        startup: { ...startup },
+        live: {
+          fps: doc.hidden ? 0 : summarizeFrameIntervals(intervals).fps,
+          p95: doc.hidden ? 0 : summarizeFrameIntervals(intervals).p95,
+          worst: doc.hidden ? 0 : summarizeFrameIntervals(intervals).worst,
+          longTasks,
+          longTaskMs: round(longTaskMs),
+          nodes: snapshot.nodes,
+          heapMb: snapshot.heapMb
+        },
+        capabilities: { longTasks: longTasksSupported, eventTiming: eventTimingSupported, longAnimationFrames: loafSupported },
+        eventTiming: { summary: summarizeLatencies([...interactionDurations.values()]) },
+        longAnimationFrames: {
+          count: loafCount,
+          durationMs: round(loafDurationMs),
+          blockingMs: round(loafBlockingMs),
+          worstMs: round(loafWorstMs)
+        },
+        scenarios: {
+          workspace: { summary: summarizeLatencies(workspaceSamples), samples: samplesForReport(workspaceSamples) },
+          session: { summary: summarizeLatencies(sessionSamples), samples: samplesForReport(sessionSamples) },
+          typing: { summary: summarizeLatencies(typingSamples), samples: samplesForReport(typingSamples) },
+          scroll: { sessions: scrollSessions, summary: summarizeFrameIntervals(scrollFrames), samples: samplesForReport(scrollFrames) }
+        }
+      };
     }
     return {
       getSnapshot: () => snapshot,
@@ -1080,6 +1473,7 @@ html[data-dsh-optimizer-reduce-motion] [data-chat-flow] * {
       },
       start,
       stop,
+      getReport,
       dispose() {
         stop();
         disposed = true;
@@ -1288,6 +1682,121 @@ ${JSON.stringify(canonical(query))}`, rpcId };
     };
   }
 
+  // src/client/update-store.js
+  var UPDATE_POLL_MS = 1e4;
+  function messageOf(error) {
+    return String(error?.message ?? error);
+  }
+  function createUpdateStore({
+    updater,
+    document: doc = globalThis.document,
+    setIntervalFn = globalThis.setInterval,
+    clearIntervalFn = globalThis.clearInterval,
+    pollMs = UPDATE_POLL_MS
+  }) {
+    let snapshot = { remote: null, pending: false, error: null };
+    let timer = null;
+    let started = false;
+    let active = false;
+    let revision = 0;
+    let actionInFlight = false;
+    const listeners = /* @__PURE__ */ new Set();
+    function publish(patch) {
+      snapshot = { ...snapshot, ...patch };
+      for (const listener of [...listeners]) {
+        try {
+          listener();
+        } catch {
+        }
+      }
+    }
+    function isVisible() {
+      return !doc || doc.visibilityState !== "hidden";
+    }
+    async function refresh() {
+      if (!updater || !isVisible()) return snapshot.remote;
+      if (actionInFlight) return snapshot.remote;
+      const at = revision;
+      try {
+        const next = await updater.status();
+        if (at === revision && !actionInFlight) publish({ remote: next, error: null });
+        return next;
+      } catch (error) {
+        if (at === revision && !actionInFlight) publish({ error: messageOf(error) });
+        return snapshot.remote;
+      }
+    }
+    async function act(operation) {
+      if (!updater || actionInFlight) return false;
+      actionInFlight = true;
+      revision += 1;
+      publish({ pending: true, error: null });
+      try {
+        const next = await operation();
+        publish({ remote: next, error: null, pending: false });
+        return true;
+      } catch (error) {
+        publish({ error: messageOf(error), pending: false });
+        return false;
+      } finally {
+        actionInFlight = false;
+      }
+    }
+    function disarm() {
+      if (timer !== null) clearIntervalFn(timer);
+      timer = null;
+    }
+    function arm() {
+      disarm();
+      if (started && active && isVisible()) {
+        timer = setIntervalFn(() => {
+          void refresh();
+        }, pollMs);
+      }
+    }
+    function onVisibility() {
+      active = isVisible();
+      if (active) {
+        void refresh();
+        arm();
+      } else {
+        disarm();
+      }
+    }
+    function start() {
+      if (started) return () => {
+      };
+      started = true;
+      active = isVisible();
+      if (doc?.addEventListener) doc.addEventListener("visibilitychange", onVisibility);
+      void refresh();
+      arm();
+      return () => {
+        if (!started) return;
+        started = false;
+        active = false;
+        revision += 1;
+        disarm();
+        if (doc?.removeEventListener) doc.removeEventListener("visibilitychange", onVisibility);
+        for (const listener of [...listeners]) {
+          listeners.delete(listener);
+        }
+      };
+    }
+    return {
+      getSnapshot: () => snapshot,
+      subscribe(listener) {
+        listeners.add(listener);
+        return () => listeners.delete(listener);
+      },
+      start,
+      refresh,
+      check: () => act(() => updater.check()),
+      setAuto: (autoUpdate) => act(() => updater.setPrefs({ autoUpdate })),
+      setIntervalMinutes: (intervalMinutes) => act(() => updater.setPrefs({ intervalMinutes }))
+    };
+  }
+
   // src/client/hud.jsx
   var import_react = __toESM(__require("react"), 1);
   function Hud({ settings, monitor, t }) {
@@ -1354,7 +1863,7 @@ ${JSON.stringify(canonical(query))}`, rpcId };
   var import_react2 = __toESM(__require("react"), 1);
 
   // src/client/version.js
-  var VERSION = "0.4.0";
+  var VERSION = "0.5.0";
 
   // src/client/ui.jsx
   function Icon({ name }) {
@@ -1412,44 +1921,7 @@ ${JSON.stringify(canonical(query))}`, rpcId };
       return t("update.unknownTime");
     }
   }
-  function UpdateCard({ t, updater }) {
-    const [remote, setRemote] = (0, import_react2.useState)(null);
-    const [busy, setBusy] = (0, import_react2.useState)(false);
-    const [localError, setLocalError] = (0, import_react2.useState)(null);
-    (0, import_react2.useEffect)(() => {
-      let alive = true;
-      const refresh = async () => {
-        try {
-          const next = await updater.status();
-          if (alive) {
-            setRemote(next);
-            setLocalError(null);
-          }
-        } catch (error) {
-          if (alive) setLocalError(String(error?.message ?? error));
-        }
-      };
-      void refresh();
-      const timer = setInterval(() => {
-        void refresh();
-      }, 1e4);
-      return () => {
-        alive = false;
-        clearInterval(timer);
-      };
-    }, [updater]);
-    const act = async (operation) => {
-      setBusy(true);
-      try {
-        const next = await operation();
-        setRemote(next);
-        setLocalError(null);
-      } catch (error) {
-        setLocalError(String(error?.message ?? error));
-      } finally {
-        setBusy(false);
-      }
-    };
+  function updateView(remote, pending, localError, t) {
     const status = remote?.status ?? "idle";
     const current = remote?.currentVersion ?? VERSION;
     const latest = remote?.latestVersion;
@@ -1465,14 +1937,23 @@ ${JSON.stringify(canonical(query))}`, rpcId };
     }[status] ?? t("update.status.idle");
     const statusDesc = {
       available: t("update.available").replace("{version}", latest ?? "—").replace("{current}", current),
-      "up-to-date": t("update.upToDate").replace("{version}", latest ?? current),
+      "up-to-date": t("update.upToDate").replace("{version}", current),
       updated: t("update.updated").replace("{version}", remote?.lastInstalled?.version ?? current),
       "restart-required": t("update.restartRequired")
     }[status];
     const errorText = localError ?? (status === "error" ? remote?.error : null);
+    return { status, current, latest, statusText, statusDesc, errorText };
+  }
+  function UpdateCard({ t, updateStore }) {
+    const { remote, pending, error: localError } = (0, import_react2.useSyncExternalStore)(
+      updateStore.subscribe,
+      updateStore.getSnapshot,
+      updateStore.getSnapshot
+    );
+    const { status, current, latest, statusText, statusDesc, errorText } = updateView(remote, pending, localError, t);
     const interval = remote?.intervalMinutes ?? 360;
     const options = remote?.intervalOptions ?? [30, 60, 180, 360, 720, 1440];
-    const busyNow = busy || remote?.busy;
+    const busyNow = pending || remote?.busy;
     return /* @__PURE__ */ import_react2.default.createElement(Card, { icon: "update", title: t("update.title"), subtitle: t("update.subtitle") }, /* @__PURE__ */ import_react2.default.createElement(
       Row,
       {
@@ -1484,7 +1965,9 @@ ${JSON.stringify(canonical(query))}`, rpcId };
           {
             checked: remote?.autoUpdate ?? true,
             disabled: !remote || busyNow,
-            onChange: (value) => act(() => updater.setPrefs({ autoUpdate: value })),
+            onChange: (value) => {
+              void updateStore.setAuto(value);
+            },
             label: t("update.autoLabel")
           }
         )
@@ -1502,7 +1985,9 @@ ${JSON.stringify(canonical(query))}`, rpcId };
             "aria-labelledby": "dso-update-interval-label",
             value: interval,
             disabled: !remote?.autoUpdate || busyNow,
-            onChange: (event) => act(() => updater.setPrefs({ intervalMinutes: Number(event.target.value) }))
+            onChange: (event) => {
+              void updateStore.setIntervalMinutes(Number(event.target.value));
+            }
           },
           options.map((minutes) => /* @__PURE__ */ import_react2.default.createElement("option", { key: minutes, value: minutes }, t("update.every").replace("{n}", String(minutes))))
         )
@@ -1513,14 +1998,126 @@ ${JSON.stringify(canonical(query))}`, rpcId };
         type: "button",
         className: "dso-update-button",
         disabled: busyNow || !remote,
-        onClick: () => act(() => updater.check())
+        onClick: () => {
+          void updateStore.check();
+        }
       },
       busyNow ? t("update.checking") : t("update.checkNow")
     ), /* @__PURE__ */ import_react2.default.createElement("span", { className: "dso-update-time" }, remote?.autoUpdate && Number.isFinite(remote?.nextCheckAt) ? t("update.next").replace("{time}", formatUpdateTime(remote.nextCheckAt, t)) : t("update.autoOff"))), Number.isFinite(remote?.checkedAt) && /* @__PURE__ */ import_react2.default.createElement("p", { className: "dso-update-meta" }, t("update.lastCheck").replace("{time}", formatUpdateTime(remote.checkedAt, t)), " · ", /* @__PURE__ */ import_react2.default.createElement("a", { href: remote.repoUrl, target: "_blank", rel: "noreferrer" }, "GitHub"))));
   }
-  function SettingsSection({ settings, monitor, t, updater }) {
+  function sidebarUpdateSummary(remote, pending, localError, t) {
+    if (localError || remote?.status === "error") return t("sidebar.failed");
+    if (pending) return t("sidebar.checking");
+    switch (remote?.status) {
+      case "checking":
+        return t("sidebar.checking");
+      case "installing":
+        return t("update.status.installing");
+      case "available":
+        return t("sidebar.available").replace("{version}", remote?.latestVersion ?? "—");
+      case "updated":
+        return t("update.status.updated").replace("{version}", remote?.lastInstalled?.version ?? remote?.latestVersion ?? "");
+      case "restart-required":
+        return t("sidebar.restart");
+      case "up-to-date":
+        return t("update.status.upToDate");
+      case "idle":
+        return remote ? remote.autoUpdate === false ? t("update.autoOff") : t("sidebar.idle") : t("sidebar.idle");
+      default:
+        return t("update.status.idle");
+    }
+  }
+  function SidebarUpdateEntry({ wide, t, updateStore }) {
+    const { remote, pending, error: localError } = (0, import_react2.useSyncExternalStore)(
+      updateStore.subscribe,
+      updateStore.getSnapshot,
+      updateStore.getSnapshot
+    );
+    const [open, setOpen] = (0, import_react2.useState)(false);
+    const triggerRef = (0, import_react2.useRef)(null);
+    const summary = sidebarUpdateSummary(remote, pending, localError, t);
+    const busyNow = pending || remote?.busy;
+    const { status, current, latest, statusText, statusDesc, errorText } = updateView(remote, pending, localError, t);
+    const logicalStatus = pending ? "checking" : localError ? "error" : status;
+    const tone = logicalStatus === "error" || logicalStatus === "restart-required" ? "warn" : logicalStatus === "available" || logicalStatus === "updated" ? "accent" : logicalStatus === "checking" || logicalStatus === "installing" ? "busy" : logicalStatus === "up-to-date" ? "ok" : "idle";
+    (0, import_react2.useEffect)(() => {
+      if (!open) return void 0;
+      const onKeyDown = (event) => {
+        if (event.key !== "Escape") return;
+        setOpen(false);
+        triggerRef.current?.focus?.();
+      };
+      globalThis.window?.addEventListener("keydown", onKeyDown);
+      return () => globalThis.window?.removeEventListener("keydown", onKeyDown);
+    }, [open]);
+    const interval = remote?.intervalMinutes ?? 360;
+    const options = remote?.intervalOptions ?? [30, 60, 180, 360, 720, 1440];
+    const ariaLabel = `${t("sidebar.title")}：${summary}`;
+    return /* @__PURE__ */ import_react2.default.createElement("div", { className: `dso-side-update${wide ? "" : " is-rail"}` }, /* @__PURE__ */ import_react2.default.createElement(
+      "button",
+      {
+        ref: triggerRef,
+        type: "button",
+        className: "dso-side-update-trigger",
+        "aria-label": ariaLabel,
+        "aria-haspopup": "dialog",
+        "aria-expanded": open,
+        title: wide ? summary : ariaLabel,
+        onClick: () => setOpen((value) => !value)
+      },
+      /* @__PURE__ */ import_react2.default.createElement("span", { className: `dso-side-update-icon is-${tone}`, "aria-hidden": "true" }, /* @__PURE__ */ import_react2.default.createElement(Icon, { name: "update" }), /* @__PURE__ */ import_react2.default.createElement("span", { className: `dso-side-update-dot is-${tone}` })),
+      wide && /* @__PURE__ */ import_react2.default.createElement(import_react2.default.Fragment, null, /* @__PURE__ */ import_react2.default.createElement("span", { className: "dso-side-update-copy" }, /* @__PURE__ */ import_react2.default.createElement("span", { className: "dso-side-update-label" }, t("sidebar.title")), /* @__PURE__ */ import_react2.default.createElement("span", { className: "dso-side-update-summary" }, summary)), remote?.updateAvailable && latest && /* @__PURE__ */ import_react2.default.createElement("span", { className: "dso-side-update-badge" }, latest))
+    ), open && /* @__PURE__ */ import_react2.default.createElement(import_react2.default.Fragment, null, /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-side-update-scrim", "aria-hidden": "true", onClick: () => setOpen(false) }), /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-side-update-pop", role: "dialog", "aria-modal": "false", "aria-label": t("sidebar.dialogTitle") }, /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-side-update-pop-head" }, /* @__PURE__ */ import_react2.default.createElement("span", { className: "dso-side-update-pop-title" }, t("sidebar.dialogTitle")), /* @__PURE__ */ import_react2.default.createElement(
+      "button",
+      {
+        type: "button",
+        className: "dso-side-update-close",
+        "aria-label": t("sidebar.close"),
+        onClick: () => {
+          setOpen(false);
+          triggerRef.current?.focus?.();
+        }
+      },
+      "×"
+    )), /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-update-line" }, /* @__PURE__ */ import_react2.default.createElement("span", { className: "dso-update-current" }, t("update.current").replace("{version}", current)), /* @__PURE__ */ import_react2.default.createElement("span", { className: `dso-update-state is-${status}` }, statusText)), statusDesc && /* @__PURE__ */ import_react2.default.createElement("p", { className: "dso-update-desc" }, statusDesc), errorText && /* @__PURE__ */ import_react2.default.createElement("p", { className: "dso-update-error" }, errorText), /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-side-update-pref" }, /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-side-update-pref-row" }, /* @__PURE__ */ import_react2.default.createElement("span", null, t("update.autoLabel")), /* @__PURE__ */ import_react2.default.createElement(
+      StatusSwitch,
+      {
+        checked: remote?.autoUpdate ?? true,
+        disabled: !remote || busyNow,
+        onChange: (value) => {
+          void updateStore.setAuto(value);
+        },
+        label: t("update.autoLabel")
+      }
+    )), /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-side-update-pref-row" }, /* @__PURE__ */ import_react2.default.createElement("label", { htmlFor: "dso-side-update-interval" }, t("update.intervalLabel")), /* @__PURE__ */ import_react2.default.createElement(
+      "select",
+      {
+        id: "dso-side-update-interval",
+        className: "dso-update-select",
+        value: interval,
+        disabled: !remote?.autoUpdate || busyNow,
+        onChange: (event) => {
+          void updateStore.setIntervalMinutes(Number(event.target.value));
+        }
+      },
+      options.map((minutes) => /* @__PURE__ */ import_react2.default.createElement("option", { key: minutes, value: minutes }, t("update.every").replace("{n}", String(minutes))))
+    ))), /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-update-actions" }, /* @__PURE__ */ import_react2.default.createElement(
+      "button",
+      {
+        type: "button",
+        className: "dso-update-button",
+        disabled: busyNow || !remote,
+        onClick: () => {
+          void updateStore.check();
+        }
+      },
+      busyNow ? t("update.checking") : t("update.checkNow")
+    ), remote?.autoUpdate && Number.isFinite(remote?.nextCheckAt) && /* @__PURE__ */ import_react2.default.createElement("span", { className: "dso-update-time" }, t("update.next").replace("{time}", formatUpdateTime(remote.nextCheckAt, t)))), Number.isFinite(remote?.checkedAt) && /* @__PURE__ */ import_react2.default.createElement("p", { className: "dso-update-meta" }, t("update.lastCheck").replace("{time}", formatUpdateTime(remote.checkedAt, t)), " · ", /* @__PURE__ */ import_react2.default.createElement("a", { href: remote.repoUrl, target: "_blank", rel: "noreferrer" }, "GitHub")))));
+  }
+  function SettingsSection({ settings, monitor, t, updateStore }) {
     const state = (0, import_react2.useSyncExternalStore)(settings.subscribe, settings.getSnapshot, settings.getSnapshot);
     const snap = (0, import_react2.useSyncExternalStore)(monitor.subscribe, monitor.getSnapshot, monitor.getSnapshot);
+    const [exportError, setExportError] = (0, import_react2.useState)(null);
     const percent = Math.round(state.zoom * 100);
     const live = state.diagnostics && snap.running;
     const update = (patch) => settings.update(patch);
@@ -1536,6 +2133,35 @@ ${JSON.stringify(canonical(query))}`, rpcId };
     const startup = snap.startup ?? {};
     const bootMs = (value) => value == null ? "—" : `${value} ms`;
     const bootResources = startup.resources == null ? "—" : startup.resources.toLocaleString("en-US");
+    const scenarios = snap.scenarios ?? {};
+    const scenarioValue = (key) => {
+      const summary = scenarios[key]?.summary;
+      if (!summary?.count) return t("diag.noSamples");
+      return t("diag.sceneValue").replace("{count}", String(summary.count)).replace("{p95}", String(Math.round(summary.p95))).replace("{worst}", String(Math.round(summary.worst)));
+    };
+    const scroll = scenarios.scroll;
+    const scrollValue = scroll?.sessions > 0 ? t("diag.scrollValue").replace("{sessions}", String(scroll.sessions)).replace("{fps}", String(scroll.summary?.fps ?? 0)).replace("{p95}", String(Math.round(scroll.summary?.p95 ?? 0))) : t("diag.noSamples");
+    const interactions = snap.interactions ?? { count: 0, p95: 0, worst: 0 };
+    const incidentText = !snap.eventTimingSupported ? t("diag.eventUnsupported") : interactions.count > 0 ? t("diag.eventValue").replace("{p95}", String(Math.round(interactions.p95))).replace("{worst}", String(Math.round(interactions.worst))) : t("diag.noSamples");
+    const loaf = snap.longAnimationFrames ?? { count: 0, durationMs: 0, blockingMs: 0 };
+    const loafText = !snap.loafSupported ? t("diag.loafUnsupported") : loaf.count > 0 ? t("diag.loafValue").replace("{count}", String(loaf.count)).replace("{duration}", String(Math.round(loaf.durationMs))).replace("{blocking}", String(Math.round(loaf.blockingMs))) : t("diag.noSamples");
+    const exportReport = () => {
+      try {
+        const report = monitor.getReport({ version: VERSION });
+        const blob = new Blob([JSON.stringify(report, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = `dsh-optimizer-diagnostics-${(/* @__PURE__ */ new Date()).toISOString().replace(/[:.]/g, "-")}.json`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1e3);
+        setExportError(null);
+      } catch (error) {
+        setExportError(String(error?.message ?? error));
+      }
+    };
     return /* @__PURE__ */ import_react2.default.createElement("section", { className: "dso-settings", "aria-label": t("section.title") }, /* @__PURE__ */ import_react2.default.createElement("header", { className: "dso-hero" }, /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-mark" }, /* @__PURE__ */ import_react2.default.createElement(Icon, { name: "gauge" })), /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-hero-copy" }, /* @__PURE__ */ import_react2.default.createElement("h2", { className: "dso-hero-title" }, t("section.title"), /* @__PURE__ */ import_react2.default.createElement("span", { className: "dso-version" }, "v", VERSION)), /* @__PURE__ */ import_react2.default.createElement("p", { className: "dso-hero-desc" }, t("section.description")))), /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-meta", "aria-hidden": "true" }, /* @__PURE__ */ import_react2.default.createElement("span", { className: "dso-meta-item" }, /* @__PURE__ */ import_react2.default.createElement("span", { className: "dso-meta-dot" }), t("section.local")), /* @__PURE__ */ import_react2.default.createElement("span", { className: "dso-meta-item" }, t("section.immediate")), /* @__PURE__ */ import_react2.default.createElement("span", { className: "dso-meta-item" }, t("section.private"))), /* @__PURE__ */ import_react2.default.createElement(Card, { icon: "fold", title: t("fold.title"), subtitle: t("fold.subtitle") }, /* @__PURE__ */ import_react2.default.createElement(
       Row,
       {
@@ -1622,7 +2248,7 @@ ${JSON.stringify(canonical(query))}`, rpcId };
         desc: t("diag.desc"),
         control: /* @__PURE__ */ import_react2.default.createElement(StatusSwitch, { checked: state.diagnostics, onChange: (value) => update({ diagnostics: value }), label: t("diag.label") })
       }
-    ), state.diagnostics && /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-diag" }, /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-diag-head" }, /* @__PURE__ */ import_react2.default.createElement("span", { className: `dso-live${live ? "" : " is-idle"}`, "aria-hidden": "true" }), live ? t("diag.live") : t("diag.idle")), /* @__PURE__ */ import_react2.default.createElement("dl", { className: "dso-stats" }, /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-stat" }, /* @__PURE__ */ import_react2.default.createElement("dt", null, t("diag.fps")), /* @__PURE__ */ import_react2.default.createElement("dd", null, speed)), /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-stat" }, /* @__PURE__ */ import_react2.default.createElement("dt", null, t("diag.p95")), /* @__PURE__ */ import_react2.default.createElement("dd", null, p95)), /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-stat" }, /* @__PURE__ */ import_react2.default.createElement("dt", null, t("diag.worst")), /* @__PURE__ */ import_react2.default.createElement("dd", null, worst)), /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-stat" }, /* @__PURE__ */ import_react2.default.createElement("dt", null, t("diag.longTasks")), /* @__PURE__ */ import_react2.default.createElement("dd", null, long)), /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-stat" }, /* @__PURE__ */ import_react2.default.createElement("dt", null, t("diag.longMs")), /* @__PURE__ */ import_react2.default.createElement("dd", null, longMs)), /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-stat" }, /* @__PURE__ */ import_react2.default.createElement("dt", null, t("diag.heap")), /* @__PURE__ */ import_react2.default.createElement("dd", null, heap))), /* @__PURE__ */ import_react2.default.createElement("p", { className: "dso-diag-note" }, t("diag.nodes"), " ", nodes, " · ", t("diag.updated"), snap.running && !snap.longTasksSupported ? ` · ${t("diag.longtaskUnsupported")}` : ""), /* @__PURE__ */ import_react2.default.createElement("p", { className: "dso-diag-load" }, /* @__PURE__ */ import_react2.default.createElement("span", null, t("diag.startup")), " · ", t("diag.domReady"), " ", bootMs(startup.domReadyMs), " · ", t("diag.fcp"), " ", bootMs(startup.fcpMs), " · ", t("diag.load"), " ", bootMs(startup.loadMs), " · ", t("diag.resources"), " ", bootResources))), updater && /* @__PURE__ */ import_react2.default.createElement(UpdateCard, { t, updater }), /* @__PURE__ */ import_react2.default.createElement("footer", { className: "dso-footer" }, /* @__PURE__ */ import_react2.default.createElement("span", { className: "dso-footer-note" }, /* @__PURE__ */ import_react2.default.createElement(Icon, { name: "lock" }), t("footer.note")), /* @__PURE__ */ import_react2.default.createElement("button", { type: "button", className: "dso-reset", onClick: () => settings.reset() }, t("footer.reset"))));
+    ), state.diagnostics && /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-diag" }, /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-diag-head" }, /* @__PURE__ */ import_react2.default.createElement("span", { className: `dso-live${live ? "" : " is-idle"}`, "aria-hidden": "true" }), live ? t("diag.live") : t("diag.idle")), /* @__PURE__ */ import_react2.default.createElement("dl", { className: "dso-stats" }, /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-stat" }, /* @__PURE__ */ import_react2.default.createElement("dt", null, t("diag.fps")), /* @__PURE__ */ import_react2.default.createElement("dd", null, speed)), /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-stat" }, /* @__PURE__ */ import_react2.default.createElement("dt", null, t("diag.p95")), /* @__PURE__ */ import_react2.default.createElement("dd", null, p95)), /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-stat" }, /* @__PURE__ */ import_react2.default.createElement("dt", null, t("diag.worst")), /* @__PURE__ */ import_react2.default.createElement("dd", null, worst)), /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-stat" }, /* @__PURE__ */ import_react2.default.createElement("dt", null, t("diag.longTasks")), /* @__PURE__ */ import_react2.default.createElement("dd", null, long)), /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-stat" }, /* @__PURE__ */ import_react2.default.createElement("dt", null, t("diag.longMs")), /* @__PURE__ */ import_react2.default.createElement("dd", null, longMs)), /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-stat" }, /* @__PURE__ */ import_react2.default.createElement("dt", null, t("diag.heap")), /* @__PURE__ */ import_react2.default.createElement("dd", null, heap))), /* @__PURE__ */ import_react2.default.createElement("p", { className: "dso-diag-note" }, t("diag.nodes"), " ", nodes, " · ", t("diag.updated"), snap.running && !snap.longTasksSupported ? ` · ${t("diag.longtaskUnsupported")}` : ""), /* @__PURE__ */ import_react2.default.createElement("p", { className: "dso-diag-load" }, /* @__PURE__ */ import_react2.default.createElement("span", null, t("diag.startup")), " · ", t("diag.domReady"), " ", bootMs(startup.domReadyMs), " · ", t("diag.fcp"), " ", bootMs(startup.fcpMs), " · ", t("diag.load"), " ", bootMs(startup.loadMs), " · ", t("diag.resources"), " ", bootResources), /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-diag-scenarios" }, /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-diag-scenarios-title" }, t("diag.scenariosTitle")), /* @__PURE__ */ import_react2.default.createElement("dl", { className: "dso-scenarios" }, /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-scenario" }, /* @__PURE__ */ import_react2.default.createElement("dt", null, t("diag.scene.workspace")), /* @__PURE__ */ import_react2.default.createElement("dd", null, scenarioValue("workspace"))), /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-scenario" }, /* @__PURE__ */ import_react2.default.createElement("dt", null, t("diag.scene.session")), /* @__PURE__ */ import_react2.default.createElement("dd", null, scenarioValue("session"))), /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-scenario" }, /* @__PURE__ */ import_react2.default.createElement("dt", null, t("diag.scene.scroll")), /* @__PURE__ */ import_react2.default.createElement("dd", null, scrollValue)), /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-scenario" }, /* @__PURE__ */ import_react2.default.createElement("dt", null, t("diag.scene.typing")), /* @__PURE__ */ import_react2.default.createElement("dd", null, scenarioValue("typing")))), /* @__PURE__ */ import_react2.default.createElement("p", { className: "dso-diag-observation" }, /* @__PURE__ */ import_react2.default.createElement("span", null, t("diag.eventTiming")), " ", incidentText), /* @__PURE__ */ import_react2.default.createElement("p", { className: "dso-diag-observation" }, /* @__PURE__ */ import_react2.default.createElement("span", null, t("diag.loaf")), " ", loafText), /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-diag-actions" }, /* @__PURE__ */ import_react2.default.createElement("button", { type: "button", className: "dso-update-button", onClick: exportReport }, t("diag.export")), /* @__PURE__ */ import_react2.default.createElement("span", { className: "dso-diag-hint" }, t("diag.exportHint"))), exportError && /* @__PURE__ */ import_react2.default.createElement("p", { className: "dso-update-error" }, t("diag.exportFailed"), ": ", exportError), /* @__PURE__ */ import_react2.default.createElement("p", { className: "dso-diag-note" }, t("diag.privacyNote"))))), updateStore && /* @__PURE__ */ import_react2.default.createElement(UpdateCard, { t, updateStore }), /* @__PURE__ */ import_react2.default.createElement("footer", { className: "dso-footer" }, /* @__PURE__ */ import_react2.default.createElement("span", { className: "dso-footer-note" }, /* @__PURE__ */ import_react2.default.createElement(Icon, { name: "lock" }), t("footer.note")), /* @__PURE__ */ import_react2.default.createElement("button", { type: "button", className: "dso-reset", onClick: () => settings.reset() }, t("footer.reset"))));
   }
 
   // src/client/index.jsx
@@ -1651,7 +2277,9 @@ ${JSON.stringify(canonical(query))}`, rpcId };
       return () => controller.dispose();
     }, "dsh-optimizer: share read-only catalog lookups");
     const updater = createUpdateClient();
-    const viewProps = { settings, monitor, t, updater };
+    const updateStore = createUpdateStore({ updater, document: doc });
+    const viewProps = { settings, monitor, t, updateStore };
+    ctx.effect(() => updateStore.start(), "dsh-optimizer: shared update status polling");
     ctx.effect(() => {
       const root = doc.documentElement;
       const applyMotion = () => root.toggleAttribute("data-dsh-optimizer-reduce-motion", settings.getSnapshot().reduceMotion);
@@ -1682,6 +2310,13 @@ ${JSON.stringify(canonical(query))}`, rpcId };
       locale: NS,
       label: () => t("section.title")
     }, (props) => import_react3.default.createElement(SettingsSection, { ...props, ...viewProps })));
+    ctx.slots.inject("sidebar.footer.action", () => ctx.slots.register({
+      name: "sidebar.footer.action",
+      id: "dsh-optimizer-update",
+      order: 35,
+      locale: NS,
+      label: () => t("sidebar.title")
+    }, (props) => import_react3.default.createElement(SidebarUpdateEntry, { ...props, ...viewProps })));
     ctx.slots.inject("shell.overlay", () => ctx.slots.register({
       name: "shell.overlay",
       id: "dsh-optimizer-hud",

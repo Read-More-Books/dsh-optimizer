@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useSyncExternalStore } from 'react'
+import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { MAX_ZOOM, MIN_ZOOM, ZOOM_STEP } from './settings.js'
 import { zoomBy } from './zoom-controller.js'
 import { VERSION } from './version.js'
@@ -115,39 +115,7 @@ function formatUpdateTime(value, t) {
   }
 }
 
-function UpdateCard({ t, updater }) {
-  const [remote, setRemote] = useState(null)
-  const [busy, setBusy] = useState(false)
-  const [localError, setLocalError] = useState(null)
-
-  useEffect(() => {
-    let alive = true
-    const refresh = async () => {
-      try {
-        const next = await updater.status()
-        if (alive) { setRemote(next); setLocalError(null) }
-      } catch (error) {
-        if (alive) setLocalError(String(error?.message ?? error))
-      }
-    }
-    void refresh()
-    const timer = setInterval(() => { void refresh() }, 10000)
-    return () => { alive = false; clearInterval(timer) }
-  }, [updater])
-
-  const act = async (operation) => {
-    setBusy(true)
-    try {
-      const next = await operation()
-      setRemote(next)
-      setLocalError(null)
-    } catch (error) {
-      setLocalError(String(error?.message ?? error))
-    } finally {
-      setBusy(false)
-    }
-  }
-
+function updateView(remote, pending, localError, t) {
   const status = remote?.status ?? 'idle'
   const current = remote?.currentVersion ?? VERSION
   const latest = remote?.latestVersion
@@ -163,28 +131,36 @@ function UpdateCard({ t, updater }) {
   }[status] ?? t('update.status.idle')
   const statusDesc = {
     available: t('update.available').replace('{version}', latest ?? '—').replace('{current}', current),
-    'up-to-date': t('update.upToDate').replace('{version}', latest ?? current),
+    'up-to-date': t('update.upToDate').replace('{version}', current),
     updated: t('update.updated').replace('{version}', remote?.lastInstalled?.version ?? current),
     'restart-required': t('update.restartRequired'),
   }[status]
   const errorText = localError ?? (status === 'error' ? remote?.error : null)
+  return { status, current, latest, statusText, statusDesc, errorText }
+}
+
+function UpdateCard({ t, updateStore }) {
+  const { remote, pending, error: localError } = useSyncExternalStore(
+    updateStore.subscribe, updateStore.getSnapshot, updateStore.getSnapshot,
+  )
+  const { status, current, latest, statusText, statusDesc, errorText } = updateView(remote, pending, localError, t)
   const interval = remote?.intervalMinutes ?? 360
   const options = remote?.intervalOptions ?? [30, 60, 180, 360, 720, 1440]
-  const busyNow = busy || remote?.busy
+  const busyNow = pending || remote?.busy
 
   return (
     <Card icon="update" title={t('update.title')} subtitle={t('update.subtitle')}>
       <Row
         labelId="dso-auto-update-label" label={t('update.autoLabel')} desc={t('update.autoDesc')}
         control={<StatusSwitch checked={remote?.autoUpdate ?? true} disabled={!remote || busyNow}
-          onChange={(value) => act(() => updater.setPrefs({ autoUpdate: value }))} label={t('update.autoLabel')} />}
+          onChange={(value) => { void updateStore.setAuto(value) }} label={t('update.autoLabel')} />}
       />
       <Row
         labelId="dso-update-interval-label" label={t('update.intervalLabel')} desc={t('update.intervalDesc')}
         control={(
           <select className="dso-update-select" aria-labelledby="dso-update-interval-label"
             value={interval} disabled={!remote?.autoUpdate || busyNow}
-            onChange={(event) => act(() => updater.setPrefs({ intervalMinutes: Number(event.target.value) }))}>
+            onChange={(event) => { void updateStore.setIntervalMinutes(Number(event.target.value)) }}>
             {options.map((minutes) => (
               <option key={minutes} value={minutes}>{t('update.every').replace('{n}', String(minutes))}</option>
             ))}
@@ -200,7 +176,7 @@ function UpdateCard({ t, updater }) {
         {errorText && <p className="dso-update-error">{errorText}</p>}
         <div className="dso-update-actions">
           <button type="button" className="dso-update-button" disabled={busyNow || !remote}
-            onClick={() => act(() => updater.check())}>
+            onClick={() => { void updateStore.check() }}>
             {busyNow ? t('update.checking') : t('update.checkNow')}
           </button>
           <span className="dso-update-time">
@@ -220,9 +196,139 @@ function UpdateCard({ t, updater }) {
   )
 }
 
-export function SettingsSection({ settings, monitor, t, updater }) {
+function sidebarUpdateSummary(remote, pending, localError, t) {
+  if (localError || remote?.status === 'error') return t('sidebar.failed')
+  if (pending) return t('sidebar.checking')
+  switch (remote?.status) {
+    case 'checking': return t('sidebar.checking')
+    case 'installing': return t('update.status.installing')
+    case 'available': return t('sidebar.available').replace('{version}', remote?.latestVersion ?? '—')
+    case 'updated': return t('update.status.updated').replace('{version}', remote?.lastInstalled?.version ?? remote?.latestVersion ?? '')
+    case 'restart-required': return t('sidebar.restart')
+    case 'up-to-date': return t('update.status.upToDate')
+    case 'idle': return remote ? (remote.autoUpdate === false ? t('update.autoOff') : t('sidebar.idle')) : t('sidebar.idle')
+    default: return t('update.status.idle')
+  }
+}
+
+/**
+ * Footer action shared with the settings update card. Wide sidebars show a
+ * compact two-line row; the 56px rail keeps only the icon and state dot.
+ * The detail panel is fixed-positioned so it is never clipped by the rail.
+ */
+export function SidebarUpdateEntry({ wide, t, updateStore }) {
+  const { remote, pending, error: localError } = useSyncExternalStore(
+    updateStore.subscribe, updateStore.getSnapshot, updateStore.getSnapshot,
+  )
+  const [open, setOpen] = useState(false)
+  const triggerRef = useRef(null)
+  const summary = sidebarUpdateSummary(remote, pending, localError, t)
+  const busyNow = pending || remote?.busy
+  const { status, current, latest, statusText, statusDesc, errorText } = updateView(remote, pending, localError, t)
+  const logicalStatus = pending ? 'checking' : localError ? 'error' : status
+  const tone = logicalStatus === 'error' || logicalStatus === 'restart-required'
+    ? 'warn'
+    : logicalStatus === 'available' || logicalStatus === 'updated'
+      ? 'accent'
+      : logicalStatus === 'checking' || logicalStatus === 'installing'
+        ? 'busy'
+        : logicalStatus === 'up-to-date' ? 'ok' : 'idle'
+
+  useEffect(() => {
+    if (!open) return undefined
+    const onKeyDown = (event) => {
+      if (event.key !== 'Escape') return
+      setOpen(false)
+      triggerRef.current?.focus?.()
+    }
+    globalThis.window?.addEventListener('keydown', onKeyDown)
+    return () => globalThis.window?.removeEventListener('keydown', onKeyDown)
+  }, [open])
+
+  const interval = remote?.intervalMinutes ?? 360
+  const options = remote?.intervalOptions ?? [30, 60, 180, 360, 720, 1440]
+  const ariaLabel = `${t('sidebar.title')}：${summary}`
+
+  return (
+    <div className={`dso-side-update${wide ? '' : ' is-rail'}`}>
+      <button
+        ref={triggerRef} type="button" className="dso-side-update-trigger"
+        aria-label={ariaLabel} aria-haspopup="dialog" aria-expanded={open} title={wide ? summary : ariaLabel}
+        onClick={() => setOpen((value) => !value)}
+      >
+        <span className={`dso-side-update-icon is-${tone}`} aria-hidden="true">
+          <Icon name="update" />
+          <span className={`dso-side-update-dot is-${tone}`} />
+        </span>
+        {wide && (
+          <>
+            <span className="dso-side-update-copy">
+              <span className="dso-side-update-label">{t('sidebar.title')}</span>
+              <span className="dso-side-update-summary">{summary}</span>
+            </span>
+            {remote?.updateAvailable && latest && <span className="dso-side-update-badge">{latest}</span>}
+          </>
+        )}
+      </button>
+
+      {open && (
+        <>
+          <div className="dso-side-update-scrim" aria-hidden="true" onClick={() => setOpen(false)} />
+          <div className="dso-side-update-pop" role="dialog" aria-modal="false" aria-label={t('sidebar.dialogTitle')}>
+            <div className="dso-side-update-pop-head">
+              <span className="dso-side-update-pop-title">{t('sidebar.dialogTitle')}</span>
+              <button type="button" className="dso-side-update-close" aria-label={t('sidebar.close')}
+                onClick={() => { setOpen(false); triggerRef.current?.focus?.() }}>×</button>
+            </div>
+            <div className="dso-update-line">
+              <span className="dso-update-current">{t('update.current').replace('{version}', current)}</span>
+              <span className={`dso-update-state is-${status}`}>{statusText}</span>
+            </div>
+            {statusDesc && <p className="dso-update-desc">{statusDesc}</p>}
+            {errorText && <p className="dso-update-error">{errorText}</p>}
+            <div className="dso-side-update-pref">
+              <div className="dso-side-update-pref-row">
+                <span>{t('update.autoLabel')}</span>
+                <StatusSwitch checked={remote?.autoUpdate ?? true} disabled={!remote || busyNow}
+                  onChange={(value) => { void updateStore.setAuto(value) }} label={t('update.autoLabel')} />
+              </div>
+              <div className="dso-side-update-pref-row">
+                <label htmlFor="dso-side-update-interval">{t('update.intervalLabel')}</label>
+                <select id="dso-side-update-interval" className="dso-update-select"
+                  value={interval} disabled={!remote?.autoUpdate || busyNow}
+                  onChange={(event) => { void updateStore.setIntervalMinutes(Number(event.target.value)) }}>
+                  {options.map((minutes) => (
+                    <option key={minutes} value={minutes}>{t('update.every').replace('{n}', String(minutes))}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+            <div className="dso-update-actions">
+              <button type="button" className="dso-update-button" disabled={busyNow || !remote}
+                onClick={() => { void updateStore.check() }}>
+                {busyNow ? t('update.checking') : t('update.checkNow')}
+              </button>
+              {remote?.autoUpdate && Number.isFinite(remote?.nextCheckAt) && (
+                <span className="dso-update-time">{t('update.next').replace('{time}', formatUpdateTime(remote.nextCheckAt, t))}</span>
+              )}
+            </div>
+            {Number.isFinite(remote?.checkedAt) && (
+              <p className="dso-update-meta">
+                {t('update.lastCheck').replace('{time}', formatUpdateTime(remote.checkedAt, t))}
+                {' · '}<a href={remote.repoUrl} target="_blank" rel="noreferrer">GitHub</a>
+              </p>
+            )}
+          </div>
+        </>
+      )}
+    </div>
+  )
+}
+
+export function SettingsSection({ settings, monitor, t, updateStore }) {
   const state = useSyncExternalStore(settings.subscribe, settings.getSnapshot, settings.getSnapshot)
   const snap = useSyncExternalStore(monitor.subscribe, monitor.getSnapshot, monitor.getSnapshot)
+  const [exportError, setExportError] = useState(null)
   const percent = Math.round(state.zoom * 100)
   const live = state.diagnostics && snap.running
   const update = (patch) => settings.update(patch)
@@ -239,6 +345,54 @@ export function SettingsSection({ settings, monitor, t, updater }) {
   const startup = snap.startup ?? {}
   const bootMs = (value) => value == null ? '—' : `${value} ms`
   const bootResources = startup.resources == null ? '—' : startup.resources.toLocaleString('en-US')
+  const scenarios = snap.scenarios ?? {}
+  const scenarioValue = (key) => {
+    const summary = scenarios[key]?.summary
+    if (!summary?.count) return t('diag.noSamples')
+    return t('diag.sceneValue')
+      .replace('{count}', String(summary.count))
+      .replace('{p95}', String(Math.round(summary.p95)))
+      .replace('{worst}', String(Math.round(summary.worst)))
+  }
+  const scroll = scenarios.scroll
+  const scrollValue = scroll?.sessions > 0
+    ? t('diag.scrollValue')
+      .replace('{sessions}', String(scroll.sessions))
+      .replace('{fps}', String(scroll.summary?.fps ?? 0))
+      .replace('{p95}', String(Math.round(scroll.summary?.p95 ?? 0)))
+    : t('diag.noSamples')
+  const interactions = snap.interactions ?? { count: 0, p95: 0, worst: 0 }
+  const incidentText = !snap.eventTimingSupported
+    ? t('diag.eventUnsupported')
+    : interactions.count > 0
+      ? t('diag.eventValue').replace('{p95}', String(Math.round(interactions.p95)))
+        .replace('{worst}', String(Math.round(interactions.worst)))
+      : t('diag.noSamples')
+  const loaf = snap.longAnimationFrames ?? { count: 0, durationMs: 0, blockingMs: 0 }
+  const loafText = !snap.loafSupported
+    ? t('diag.loafUnsupported')
+    : loaf.count > 0
+      ? t('diag.loafValue').replace('{count}', String(loaf.count))
+        .replace('{duration}', String(Math.round(loaf.durationMs)))
+        .replace('{blocking}', String(Math.round(loaf.blockingMs)))
+      : t('diag.noSamples')
+  const exportReport = () => {
+    try {
+      const report = monitor.getReport({ version: VERSION })
+      const blob = new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' })
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `dsh-optimizer-diagnostics-${new Date().toISOString().replace(/[:.]/g, '-')}.json`
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      setTimeout(() => URL.revokeObjectURL(url), 1000)
+      setExportError(null)
+    } catch (error) {
+      setExportError(String(error?.message ?? error))
+    }
+  }
 
   return (
     <section className="dso-settings" aria-label={t('section.title')}>
@@ -332,11 +486,28 @@ export function SettingsSection({ settings, monitor, t, updater }) {
               {' · '}{t('diag.load')} {bootMs(startup.loadMs)}
               {' · '}{t('diag.resources')} {bootResources}
             </p>
+            <div className="dso-diag-scenarios">
+              <div className="dso-diag-scenarios-title">{t('diag.scenariosTitle')}</div>
+              <dl className="dso-scenarios">
+                <div className="dso-scenario"><dt>{t('diag.scene.workspace')}</dt><dd>{scenarioValue('workspace')}</dd></div>
+                <div className="dso-scenario"><dt>{t('diag.scene.session')}</dt><dd>{scenarioValue('session')}</dd></div>
+                <div className="dso-scenario"><dt>{t('diag.scene.scroll')}</dt><dd>{scrollValue}</dd></div>
+                <div className="dso-scenario"><dt>{t('diag.scene.typing')}</dt><dd>{scenarioValue('typing')}</dd></div>
+              </dl>
+              <p className="dso-diag-observation"><span>{t('diag.eventTiming')}</span> {incidentText}</p>
+              <p className="dso-diag-observation"><span>{t('diag.loaf')}</span> {loafText}</p>
+              <div className="dso-diag-actions">
+                <button type="button" className="dso-update-button" onClick={exportReport}>{t('diag.export')}</button>
+                <span className="dso-diag-hint">{t('diag.exportHint')}</span>
+              </div>
+              {exportError && <p className="dso-update-error">{t('diag.exportFailed')}: {exportError}</p>}
+              <p className="dso-diag-note">{t('diag.privacyNote')}</p>
+            </div>
           </div>
         )}
       </Card>
 
-      {updater && <UpdateCard t={t} updater={updater} />}
+      {updateStore && <UpdateCard t={t} updateStore={updateStore} />}
 
       <footer className="dso-footer">
         <span className="dso-footer-note"><Icon name="lock" />{t('footer.note')}</span>

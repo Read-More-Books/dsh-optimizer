@@ -1,5 +1,9 @@
 const FRAME_WINDOW = 240
 const EMIT_INTERVAL_MS = 500
+const SCENARIO_WINDOW = 360
+const SCROLL_QUIET_MS = 250
+const EVENT_DURATION_THRESHOLD = 16
+export const REPORT_SCHEMA = 'dsh-optimizer/diagnostics@1'
 
 /** Pure summary so frame math is unit-testable without a browser. */
 export function summarizeFrameIntervals(intervals) {
@@ -11,6 +15,20 @@ export function summarizeFrameIntervals(intervals) {
     fps: Math.round(1000 / mean),
     p95: Number(sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.95))].toFixed(1)),
     worst: Number(Math.max(...frames).toFixed(1)),
+  }
+}
+
+/** Summary for click/input response samples and Event Timing entries. */
+export function summarizeLatencies(values) {
+  const samples = Array.from(values).filter((value) => Number.isFinite(value) && value >= 0)
+  if (samples.length === 0) return { count: 0, mean: 0, p95: 0, worst: 0 }
+  const sorted = [...samples].sort((a, b) => a - b)
+  const mean = samples.reduce((sum, value) => sum + value, 0) / samples.length
+  return {
+    count: samples.length,
+    mean: Number(mean.toFixed(1)),
+    p95: Number(sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.95))].toFixed(1)),
+    worst: Number(Math.max(...samples).toFixed(1)),
   }
 }
 
@@ -32,9 +50,31 @@ export function summarizePageLoad(navigation, firstPaint, resourceCount) {
   }
 }
 
+const round = (value) => Number(Number(value).toFixed(1))
+const samplesForReport = (values) => Array.from(values)
+  .filter((value) => Number.isFinite(value) && value >= 0)
+  .map(round)
+
+function emptyScenarios() {
+  const empty = summarizeLatencies([])
+  return {
+    workspace: { summary: { ...empty } },
+    session: { summary: { ...empty } },
+    typing: { summary: { ...empty } },
+    scroll: { sessions: 0, summary: summarizeFrameIntervals([]) },
+  }
+}
+
+function pushBounded(list, value) {
+  list.push(value)
+  if (list.length > SCENARIO_WINDOW) list.splice(0, list.length - SCENARIO_WINDOW)
+}
+
 /**
  * Opt-in, page-local performance sampling. Nothing runs until start() is
- * called; stop() cancels the rAF loop and disconnects observers.
+ * called; stop() cancels the rAF loop, disconnects observers and removes
+ * every listener. Samples are bounded in memory and never leave the page
+ * unless the user explicitly exports the report.
  */
 export function createPerfMonitor({ window: win, document: doc }) {
   let running = false
@@ -45,8 +85,22 @@ export function createPerfMonitor({ window: win, document: doc }) {
   let intervals = []
   let longTasks = 0
   let longTaskMs = 0
-  let longTaskObserver = null
+  let observations = []
   let longTasksSupported = false
+  let eventTimingSupported = false
+  let loafSupported = false
+  let interactionDurations = new Map()
+  let loafCount = 0
+  let loafDurationMs = 0
+  let loafBlockingMs = 0
+  let loafWorstMs = 0
+  let workspaceSamples = []
+  let sessionSamples = []
+  let typingSamples = []
+  let scrollFrames = []
+  let scrollSessions = 0
+  let scrollUntil = 0
+  let generation = 0
   let visibilityBound = false
   const listeners = new Set()
   const startup = readPageLoad()
@@ -59,6 +113,11 @@ export function createPerfMonitor({ window: win, document: doc }) {
     longTasks: 0,
     longTaskMs: 0,
     longTasksSupported: false,
+    eventTimingSupported: false,
+    interactions: summarizeLatencies([]),
+    loafSupported: false,
+    longAnimationFrames: { count: 0, durationMs: 0, blockingMs: 0, worstMs: 0 },
+    scenarios: emptyScenarios(),
     nodes: 0,
     heapMb: null,
     startup,
@@ -77,10 +136,27 @@ export function createPerfMonitor({ window: win, document: doc }) {
     }
   }
 
+  function now() {
+    try {
+      return win.performance?.now?.() ?? Date.now()
+    } catch {
+      return Date.now()
+    }
+  }
+
   function emit() {
     snapshot = { ...snapshot }
     for (const listener of [...listeners]) {
       try { listener() } catch { /* A diagnostic listener must not break chat. */ }
+    }
+  }
+
+  function scenariosSnapshot() {
+    return {
+      workspace: { summary: summarizeLatencies(workspaceSamples) },
+      session: { summary: summarizeLatencies(sessionSamples) },
+      typing: { summary: summarizeLatencies(typingSamples) },
+      scroll: { sessions: scrollSessions, summary: summarizeFrameIntervals(scrollFrames) },
     }
   }
 
@@ -99,11 +175,21 @@ export function createPerfMonitor({ window: win, document: doc }) {
       longTasks,
       longTaskMs: Number(longTaskMs.toFixed(1)),
       longTasksSupported,
+      eventTimingSupported,
+      interactions: summarizeLatencies([...interactionDurations.values()]),
+      loafSupported,
+      longAnimationFrames: {
+        count: loafCount,
+        durationMs: round(loafDurationMs),
+        blockingMs: round(loafBlockingMs),
+        worstMs: round(loafWorstMs),
+      },
+      scenarios: scenariosSnapshot(),
       nodes,
       heapMb,
       startup,
     }
-    lastEmit = win.performance?.now?.() ?? Date.now()
+    lastEmit = now()
     emit()
   }
 
@@ -116,76 +202,276 @@ export function createPerfMonitor({ window: win, document: doc }) {
       if (delta > 0 && delta < 2000) {
         intervals.push(delta)
         if (intervals.length > FRAME_WINDOW) intervals.splice(0, intervals.length - FRAME_WINDOW)
+        if (scrollUntil > 0 && timestamp <= scrollUntil) pushBounded(scrollFrames, delta)
       }
     }
     lastFrame = timestamp
-    if (timestamp - lastEmit >= EMIT_INTERVAL_MS) read()
+    if (now() - lastEmit >= EMIT_INTERVAL_MS) read()
     rafId = win.requestAnimationFrame(onFrame)
   }
 
   function onVisibility() {
     lastFrame = 0
-    if (doc.hidden) {
-      intervals = []
+    if (doc.hidden) intervals = []
+  }
+
+  function observe(type, onEntries, extra = {}) {
+    try {
+      if (typeof win.PerformanceObserver !== 'function') return false
+      const supported = win.PerformanceObserver.supportedEntryTypes
+      if (Array.isArray(supported) && !supported.includes(type)) return false
+      const observer = new win.PerformanceObserver((list) => onEntries(list.getEntries()))
+      observer.observe({ type, buffered: false, ...extra })
+      observations.push(observer)
+      return true
+    } catch {
+      return false
     }
   }
 
-  function startObserver() {
-    if (longTasksSupported) return
-    try {
-      if (typeof win.PerformanceObserver !== 'function') return
-      const supported = win.PerformanceObserver.supportedEntryTypes
-      if (Array.isArray(supported) && !supported.includes('longtask')) return
-      longTaskObserver = new win.PerformanceObserver((list) => {
-        for (const entry of list.getEntries()) {
-          longTasks += 1
-          longTaskMs += Number(entry.duration) || 0
-        }
-      })
-      longTaskObserver.observe({ type: 'longtask', buffered: false })
-      longTasksSupported = true
-    } catch {
-      longTaskObserver = null
-      longTasksSupported = false
+  function onLongTask(entries) {
+    for (const entry of entries) {
+      longTasks += 1
+      longTaskMs += Number(entry.duration) || 0
     }
+  }
+
+  function onEventTimings(entries) {
+    for (const entry of entries) {
+      const id = Number(entry.interactionId)
+      const duration = Number(entry.duration)
+      if (!(id > 0) || !Number.isFinite(duration) || duration < 0) continue
+      if (duration > (interactionDurations.get(id) ?? 0)) interactionDurations.set(id, duration)
+    }
+    while (interactionDurations.size > SCENARIO_WINDOW) {
+      const oldest = interactionDurations.keys().next().value
+      interactionDurations.delete(oldest)
+    }
+  }
+
+  function onLongAnimationFrame(entries) {
+    for (const entry of entries) {
+      const duration = Number(entry.duration)
+      if (!Number.isFinite(duration) || duration < 0) continue
+      loafCount += 1
+      loafDurationMs += duration
+      loafBlockingMs += Number(entry.blockingDuration) || 0
+      loafWorstMs = Math.max(loafWorstMs, duration)
+    }
+  }
+
+  function startObservers() {
+    longTasksSupported = observe('longtask', onLongTask)
+    eventTimingSupported = observe('event', onEventTimings, { durationThreshold: EVENT_DURATION_THRESHOLD })
+    loafSupported = observe('long-animation-frame', onLongAnimationFrame)
+  }
+
+  /**
+   * A scenario marks the next two animation frames: the first callback runs
+   * before rendering, the second after the browser has had a frame to paint.
+   */
+  function measureNextPaint(kind) {
+    if (!running) return
+    const startedAt = now()
+    const mine = generation
+    const list = kind === 'workspace' ? workspaceSamples : kind === 'session' ? sessionSamples : typingSamples
+    try {
+      win.requestAnimationFrame(() => {
+        if (!running || mine !== generation) return
+        win.requestAnimationFrame(() => {
+          if (!running || mine !== generation) return
+          const duration = now() - startedAt
+          if (Number.isFinite(duration) && duration >= 0) pushBounded(list, duration)
+        })
+      })
+    } catch { /* Diagnostics never block the interaction it measures. */ }
+  }
+
+  function isInteractiveTarget(target, row) {
+    if (!target?.closest || target === row) return true
+    return target.closest('button, a, [role="button"], [role="menuitem"]') === null
+  }
+
+  function onClick(event) {
+    try {
+      if (!running || (Number.isFinite(event?.button) && event.button !== 0)) return
+      const target = event?.target
+      if (!target?.closest) return
+      const row = target.closest('[data-row-key]')
+      if (!row || !isInteractiveTarget(target, row)) return
+      const key = row.getAttribute?.('data-row-key') ?? ''
+      if (key.startsWith('workspace:')) measureNextPaint('workspace')
+      else if (key.startsWith('session:')) measureNextPaint('session')
+    } catch { /* Never let attribution break a click. */ }
+  }
+
+  function onInput(event) {
+    try {
+      if (!running) return
+      const target = event?.target
+      if (!target) return
+      const tag = String(target.tagName ?? '').toUpperCase()
+      const editable = tag === 'TEXTAREA' || tag === 'INPUT' || target.isContentEditable === true
+        || (typeof target.closest === 'function' && target.closest('[contenteditable="true"]') !== null)
+      if (editable) measureNextPaint('typing')
+    } catch { /* Never let attribution break typing. */ }
+  }
+
+  function onScroll() {
+    if (!running) return
+    const current = now()
+    if (current > scrollUntil) scrollSessions += 1
+    scrollUntil = current + SCROLL_QUIET_MS
+  }
+
+  function addListeners() {
+    if (visibilityBound) return
+    doc.addEventListener('visibilitychange', onVisibility)
+    doc.addEventListener('click', onClick, true)
+    doc.addEventListener('input', onInput, true)
+    doc.addEventListener('scroll', onScroll, { capture: true, passive: true })
+    visibilityBound = true
+  }
+
+  function removeListeners() {
+    if (!visibilityBound) return
+    doc.removeEventListener('visibilitychange', onVisibility)
+    doc.removeEventListener('click', onClick, true)
+    doc.removeEventListener('input', onInput, true)
+    doc.removeEventListener('scroll', onScroll, { capture: true, passive: true })
+    visibilityBound = false
   }
 
   function start() {
     if (running || disposed) return
+    generation += 1
     running = true
     intervals = []
     longTasks = 0
     longTaskMs = 0
+    observations = []
+    longTasksSupported = false
+    eventTimingSupported = false
+    loafSupported = false
+    interactionDurations = new Map()
+    loafCount = 0
+    loafDurationMs = 0
+    loafBlockingMs = 0
+    loafWorstMs = 0
+    workspaceSamples = []
+    sessionSamples = []
+    typingSamples = []
+    scrollFrames = []
+    scrollSessions = 0
+    scrollUntil = 0
     lastFrame = 0
-    startObserver()
-    if (!visibilityBound) {
-      doc.addEventListener('visibilitychange', onVisibility)
-      visibilityBound = true
-    }
+    startObservers()
+    addListeners()
     read()
     rafId = win.requestAnimationFrame(onFrame)
   }
 
   function stop() {
+    generation += 1
     if (!running) {
       snapshot = { ...snapshot, running: false }
       return
     }
     running = false
-    if (rafId) win.cancelAnimationFrame(rafId)
+    if (rafId) {
+      try { win.cancelAnimationFrame(rafId) } catch { /* already gone */ }
+    }
     rafId = 0
-    if (longTaskObserver) {
-      try { longTaskObserver.disconnect() } catch { /* already gone */ }
-      longTaskObserver = null
+    for (const observer of observations) {
+      try { observer.disconnect() } catch { /* already gone */ }
     }
+    observations = []
+    removeListeners()
     longTasksSupported = false
-    if (visibilityBound) {
-      doc.removeEventListener('visibilitychange', onVisibility)
-      visibilityBound = false
-    }
+    eventTimingSupported = false
+    loafSupported = false
+    interactionDurations = new Map()
+    loafCount = 0
+    loafDurationMs = 0
+    loafBlockingMs = 0
+    loafWorstMs = 0
+    workspaceSamples = []
+    sessionSamples = []
+    typingSamples = []
+    scrollFrames = []
+    scrollSessions = 0
+    scrollUntil = 0
     intervals = []
-    snapshot = { ...snapshot, running: false, fps: 0, p95: 0, worst: 0, longTasks: 0, longTaskMs: 0 }
+    snapshot = {
+      ...snapshot,
+      running: false,
+      fps: 0,
+      p95: 0,
+      worst: 0,
+      longTasks: 0,
+      longTaskMs: 0,
+      longTasksSupported: false,
+      eventTimingSupported: false,
+      interactions: summarizeLatencies([]),
+      loafSupported: false,
+      longAnimationFrames: { count: 0, durationMs: 0, blockingMs: 0, worstMs: 0 },
+      scenarios: emptyScenarios(),
+    }
     emit()
+  }
+
+  /**
+   * Deliberately metadata-only: no URL, query, title, message text, session or
+   * workspace identifier, cookie or user-agent enters this object.
+   */
+  function getReport(meta = {}) {
+    const viewport = {
+      width: Number.isFinite(win.innerWidth) ? Math.round(win.innerWidth) : null,
+      height: Number.isFinite(win.innerHeight) ? Math.round(win.innerHeight) : null,
+      devicePixelRatio: Number.isFinite(win.devicePixelRatio) ? Number(win.devicePixelRatio.toFixed(2)) : null,
+    }
+    let prefersReducedMotion = null
+    try {
+      if (typeof win.matchMedia === 'function') prefersReducedMotion = win.matchMedia('(prefers-reduced-motion: reduce)').matches
+    } catch { /* optional environment detail */ }
+    return {
+      schema: REPORT_SCHEMA,
+      capturedAt: meta.capturedAt ?? new Date().toISOString(),
+      tool: { name: 'dsh-optimizer', version: String(meta.version ?? 'unknown') },
+      environment: { viewport, prefersReducedMotion },
+      sampling: {
+        diagnosticsEnabled: running,
+        frameSamples: intervals.length,
+        sampleLimitPerScenario: SCENARIO_WINDOW,
+        eventTimingThresholdMs: EVENT_DURATION_THRESHOLD,
+        scenarioLatency: 'capture-event-to-second-animation-frame',
+        scenarioScroll: 'animation-frame gaps while a scroll burst is active',
+      },
+      startup: { ...startup },
+      live: {
+        fps: doc.hidden ? 0 : summarizeFrameIntervals(intervals).fps,
+        p95: doc.hidden ? 0 : summarizeFrameIntervals(intervals).p95,
+        worst: doc.hidden ? 0 : summarizeFrameIntervals(intervals).worst,
+        longTasks,
+        longTaskMs: round(longTaskMs),
+        nodes: snapshot.nodes,
+        heapMb: snapshot.heapMb,
+      },
+      capabilities: { longTasks: longTasksSupported, eventTiming: eventTimingSupported, longAnimationFrames: loafSupported },
+      eventTiming: { summary: summarizeLatencies([...interactionDurations.values()]) },
+      longAnimationFrames: {
+        count: loafCount,
+        durationMs: round(loafDurationMs),
+        blockingMs: round(loafBlockingMs),
+        worstMs: round(loafWorstMs),
+      },
+      scenarios: {
+        workspace: { summary: summarizeLatencies(workspaceSamples), samples: samplesForReport(workspaceSamples) },
+        session: { summary: summarizeLatencies(sessionSamples), samples: samplesForReport(sessionSamples) },
+        typing: { summary: summarizeLatencies(typingSamples), samples: samplesForReport(typingSamples) },
+        scroll: { sessions: scrollSessions, summary: summarizeFrameIntervals(scrollFrames), samples: samplesForReport(scrollFrames) },
+      },
+    }
   }
 
   return {
@@ -196,6 +482,7 @@ export function createPerfMonitor({ window: win, document: doc }) {
     },
     start,
     stop,
+    getReport,
     dispose() {
       stop()
       disposed = true
@@ -204,4 +491,4 @@ export function createPerfMonitor({ window: win, document: doc }) {
   }
 }
 
-export { FRAME_WINDOW, EMIT_INTERVAL_MS }
+export { FRAME_WINDOW, EMIT_INTERVAL_MS, SCENARIO_WINDOW, SCROLL_QUIET_MS, EVENT_DURATION_THRESHOLD }

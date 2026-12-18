@@ -8,8 +8,9 @@ import { createZoomController } from './zoom-controller.js'
 import { createPerfMonitor } from './perf-monitor.js'
 import { installRpcShare } from './rpc-share.js'
 import { createUpdateClient } from './update-client.js'
+import { createUpdateStore } from './update-store.js'
 import { Hud } from './hud.jsx'
-import { SettingsSection } from './ui.jsx'
+import { SettingsSection, SidebarUpdateEntry } from './ui.jsx'
 
 export const inject = ['slots', 'locale']
 
@@ -42,7 +43,10 @@ export function apply(ctx) {
     return () => controller.dispose()
   }, 'dsh-optimizer: share read-only catalog lookups')
   const updater = createUpdateClient()
-  const viewProps = { settings, monitor, t, updater }
+  const updateStore = createUpdateStore({ updater, document: doc })
+  const viewProps = { settings, monitor, t, updateStore }
+
+  ctx.effect(() => updateStore.start(), 'dsh-optimizer: shared update status polling')
 
   ctx.effect(() => {
     const root = doc.documentElement
@@ -76,6 +80,14 @@ export function apply(ctx) {
     locale: NS,
     label: () => t('section.title'),
   }, (props) => React.createElement(SettingsSection, { ...props, ...viewProps })))
+
+  ctx.slots.inject('sidebar.footer.action', () => ctx.slots.register({
+    name: 'sidebar.footer.action',
+    id: 'dsh-optimizer-update',
+    order: 35,
+    locale: NS,
+    label: () => t('sidebar.title'),
+  }, (props) => React.createElement(SidebarUpdateEntry, { ...props, ...viewProps })))
 
   // `shell.overlay` is DSH's frame-wide floating seat for status pills and
   // badges. Registering the HUD here avoids appending foreign DOM to <body>
