@@ -33,7 +33,7 @@ test('settings accept only known, well-typed values', () => {
     diagnostics: 1, zoom: 99, injected: 'ignored',
   }), {
     foldFix: false, smoothZoom: true, reduceMotion: true,
-    diagnostics: false, rpcShare: true, zoom: 1.6,
+    diagnostics: false, rpcShare: true, sidebarUpdate: false, zoom: 1.6,
   })
 })
 
@@ -43,6 +43,24 @@ test('new runtime effects can be switched off without disturbing existing prefer
   assert.equal(store.getSnapshot().rpcShare, false)
   assert.equal(store.getSnapshot().foldFix, true)
   assert.equal(store.update({ rpcShare: 'no' }), false)
+})
+
+test('the sidebar update entry is off by default and stays an opt-in preference', () => {
+  const oldPreferences = memoryStorage({
+    [STORAGE_KEY]: JSON.stringify({ zoom: 1.1, rpcShare: true }),
+  })
+  const oldStore = createSettingsStore(oldPreferences)
+  assert.equal(oldStore.getSnapshot().sidebarUpdate, false)
+  assert.equal(oldStore.getSnapshot().zoom, 1.1)
+
+  const storage = memoryStorage()
+  const store = createSettingsStore(storage)
+  assert.equal(DEFAULT_SETTINGS.sidebarUpdate, false)
+  assert.equal(store.update({ sidebarUpdate: true }), true)
+  assert.equal(JSON.parse(storage.dump()[STORAGE_KEY]).sidebarUpdate, true)
+  assert.equal(store.update({ sidebarUpdate: 'yes' }), false)
+  assert.equal(store.reset(), true)
+  assert.equal(store.getSnapshot().sidebarUpdate, false)
 })
 
 test('store updates, notifies, persists, and resets', () => {

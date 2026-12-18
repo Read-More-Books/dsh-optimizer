@@ -81,6 +81,8 @@ var __dshOptimizerClient = (() => {
     "update.subtitle": "从 GitHub 获取新版本，并让更新节奏由你决定",
     "update.autoLabel": "自动检查并更新",
     "update.autoDesc": "开启后，启动约 20 秒会检查仓库 main 分支；发现版本更高时下载、校验并自动安装。关闭后不在后台联网检查，仍可手动检查并更新。",
+    "sidebar.visibilityLabel": "在用户名上方显示“更新”",
+    "sidebar.visibilityDesc": "在侧栏底部、你的用户名和账号入口上方显示更新入口。默认关闭；关闭后仍可在这里检查并更新。",
     "update.intervalLabel": "自动检查间隔",
     "update.intervalDesc": "两次自动检查之间的最短间隔；偏好的间隔和上次检查时间保存在本机。",
     "update.every": "{n} 分钟",
@@ -194,6 +196,8 @@ var __dshOptimizerClient = (() => {
     "update.subtitle": "Get new versions from GitHub on a schedule you choose",
     "update.autoLabel": "Check and update automatically",
     "update.autoDesc": "When on, checks the repository's main branch about 20 seconds after startup. A newer version is downloaded, validated and installed automatically. When off, nothing checks in the background; manual check and update still work.",
+    "sidebar.visibilityLabel": "Show “Updates” above your name",
+    "sidebar.visibilityDesc": "Shows the update entry at the bottom of the sidebar, above your name and account button. Off by default; you can still check and update here when it is hidden.",
     "update.intervalLabel": "Automatic check interval",
     "update.intervalDesc": "The minimum time between automatic checks. Your interval and last-check time stay on this device.",
     "update.every": "{n} min",
@@ -282,6 +286,7 @@ var __dshOptimizerClient = (() => {
     reduceMotion: false,
     diagnostics: false,
     rpcShare: true,
+    sidebarUpdate: false,
     zoom: 1
   });
   function clampZoom(value) {
@@ -299,6 +304,7 @@ var __dshOptimizerClient = (() => {
       reduceMotion: bool("reduceMotion", DEFAULT_SETTINGS.reduceMotion),
       diagnostics: bool("diagnostics", DEFAULT_SETTINGS.diagnostics),
       rpcShare: bool("rpcShare", DEFAULT_SETTINGS.rpcShare),
+      sidebarUpdate: bool("sidebarUpdate", DEFAULT_SETTINGS.sidebarUpdate),
       zoom: clampZoom(input.zoom ?? DEFAULT_SETTINGS.zoom)
     };
   }
@@ -1863,7 +1869,7 @@ ${JSON.stringify(canonical(query))}`, rpcId };
   var import_react2 = __toESM(__require("react"), 1);
 
   // src/client/version.js
-  var VERSION = "0.5.0";
+  var VERSION = "0.5.1";
 
   // src/client/ui.jsx
   function Icon({ name }) {
@@ -1944,17 +1950,26 @@ ${JSON.stringify(canonical(query))}`, rpcId };
     const errorText = localError ?? (status === "error" ? remote?.error : null);
     return { status, current, latest, statusText, statusDesc, errorText };
   }
-  function UpdateCard({ t, updateStore }) {
+  function UpdateCard({ t, updateStore, settings }) {
     const { remote, pending, error: localError } = (0, import_react2.useSyncExternalStore)(
       updateStore.subscribe,
       updateStore.getSnapshot,
       updateStore.getSnapshot
     );
+    const state = (0, import_react2.useSyncExternalStore)(settings.subscribe, settings.getSnapshot, settings.getSnapshot);
     const { status, current, latest, statusText, statusDesc, errorText } = updateView(remote, pending, localError, t);
     const interval = remote?.intervalMinutes ?? 360;
     const options = remote?.intervalOptions ?? [30, 60, 180, 360, 720, 1440];
     const busyNow = pending || remote?.busy;
     return /* @__PURE__ */ import_react2.default.createElement(Card, { icon: "update", title: t("update.title"), subtitle: t("update.subtitle") }, /* @__PURE__ */ import_react2.default.createElement(
+      Row,
+      {
+        labelId: "dso-sidebar-update-label",
+        label: t("sidebar.visibilityLabel"),
+        desc: t("sidebar.visibilityDesc"),
+        control: /* @__PURE__ */ import_react2.default.createElement(StatusSwitch, { checked: state.sidebarUpdate, onChange: (value) => settings.update({ sidebarUpdate: value }), label: t("sidebar.visibilityLabel") })
+      }
+    ), /* @__PURE__ */ import_react2.default.createElement(
       Row,
       {
         labelId: "dso-auto-update-label",
@@ -2027,12 +2042,13 @@ ${JSON.stringify(canonical(query))}`, rpcId };
         return t("update.status.idle");
     }
   }
-  function SidebarUpdateEntry({ wide, t, updateStore }) {
+  function SidebarUpdateEntry({ wide, t, updateStore, settings }) {
     const { remote, pending, error: localError } = (0, import_react2.useSyncExternalStore)(
       updateStore.subscribe,
       updateStore.getSnapshot,
       updateStore.getSnapshot
     );
+    const state = (0, import_react2.useSyncExternalStore)(settings.subscribe, settings.getSnapshot, settings.getSnapshot);
     const [open, setOpen] = (0, import_react2.useState)(false);
     const triggerRef = (0, import_react2.useRef)(null);
     const summary = sidebarUpdateSummary(remote, pending, localError, t);
@@ -2040,6 +2056,9 @@ ${JSON.stringify(canonical(query))}`, rpcId };
     const { status, current, latest, statusText, statusDesc, errorText } = updateView(remote, pending, localError, t);
     const logicalStatus = pending ? "checking" : localError ? "error" : status;
     const tone = logicalStatus === "error" || logicalStatus === "restart-required" ? "warn" : logicalStatus === "available" || logicalStatus === "updated" ? "accent" : logicalStatus === "checking" || logicalStatus === "installing" ? "busy" : logicalStatus === "up-to-date" ? "ok" : "idle";
+    (0, import_react2.useEffect)(() => {
+      if (!state.sidebarUpdate) setOpen(false);
+    }, [state.sidebarUpdate]);
     (0, import_react2.useEffect)(() => {
       if (!open) return void 0;
       const onKeyDown = (event) => {
@@ -2050,6 +2069,7 @@ ${JSON.stringify(canonical(query))}`, rpcId };
       globalThis.window?.addEventListener("keydown", onKeyDown);
       return () => globalThis.window?.removeEventListener("keydown", onKeyDown);
     }, [open]);
+    if (!state.sidebarUpdate) return null;
     const interval = remote?.intervalMinutes ?? 360;
     const options = remote?.intervalOptions ?? [30, 60, 180, 360, 720, 1440];
     const ariaLabel = `${t("sidebar.title")}：${summary}`;
@@ -2248,7 +2268,7 @@ ${JSON.stringify(canonical(query))}`, rpcId };
         desc: t("diag.desc"),
         control: /* @__PURE__ */ import_react2.default.createElement(StatusSwitch, { checked: state.diagnostics, onChange: (value) => update({ diagnostics: value }), label: t("diag.label") })
       }
-    ), state.diagnostics && /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-diag" }, /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-diag-head" }, /* @__PURE__ */ import_react2.default.createElement("span", { className: `dso-live${live ? "" : " is-idle"}`, "aria-hidden": "true" }), live ? t("diag.live") : t("diag.idle")), /* @__PURE__ */ import_react2.default.createElement("dl", { className: "dso-stats" }, /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-stat" }, /* @__PURE__ */ import_react2.default.createElement("dt", null, t("diag.fps")), /* @__PURE__ */ import_react2.default.createElement("dd", null, speed)), /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-stat" }, /* @__PURE__ */ import_react2.default.createElement("dt", null, t("diag.p95")), /* @__PURE__ */ import_react2.default.createElement("dd", null, p95)), /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-stat" }, /* @__PURE__ */ import_react2.default.createElement("dt", null, t("diag.worst")), /* @__PURE__ */ import_react2.default.createElement("dd", null, worst)), /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-stat" }, /* @__PURE__ */ import_react2.default.createElement("dt", null, t("diag.longTasks")), /* @__PURE__ */ import_react2.default.createElement("dd", null, long)), /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-stat" }, /* @__PURE__ */ import_react2.default.createElement("dt", null, t("diag.longMs")), /* @__PURE__ */ import_react2.default.createElement("dd", null, longMs)), /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-stat" }, /* @__PURE__ */ import_react2.default.createElement("dt", null, t("diag.heap")), /* @__PURE__ */ import_react2.default.createElement("dd", null, heap))), /* @__PURE__ */ import_react2.default.createElement("p", { className: "dso-diag-note" }, t("diag.nodes"), " ", nodes, " · ", t("diag.updated"), snap.running && !snap.longTasksSupported ? ` · ${t("diag.longtaskUnsupported")}` : ""), /* @__PURE__ */ import_react2.default.createElement("p", { className: "dso-diag-load" }, /* @__PURE__ */ import_react2.default.createElement("span", null, t("diag.startup")), " · ", t("diag.domReady"), " ", bootMs(startup.domReadyMs), " · ", t("diag.fcp"), " ", bootMs(startup.fcpMs), " · ", t("diag.load"), " ", bootMs(startup.loadMs), " · ", t("diag.resources"), " ", bootResources), /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-diag-scenarios" }, /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-diag-scenarios-title" }, t("diag.scenariosTitle")), /* @__PURE__ */ import_react2.default.createElement("dl", { className: "dso-scenarios" }, /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-scenario" }, /* @__PURE__ */ import_react2.default.createElement("dt", null, t("diag.scene.workspace")), /* @__PURE__ */ import_react2.default.createElement("dd", null, scenarioValue("workspace"))), /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-scenario" }, /* @__PURE__ */ import_react2.default.createElement("dt", null, t("diag.scene.session")), /* @__PURE__ */ import_react2.default.createElement("dd", null, scenarioValue("session"))), /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-scenario" }, /* @__PURE__ */ import_react2.default.createElement("dt", null, t("diag.scene.scroll")), /* @__PURE__ */ import_react2.default.createElement("dd", null, scrollValue)), /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-scenario" }, /* @__PURE__ */ import_react2.default.createElement("dt", null, t("diag.scene.typing")), /* @__PURE__ */ import_react2.default.createElement("dd", null, scenarioValue("typing")))), /* @__PURE__ */ import_react2.default.createElement("p", { className: "dso-diag-observation" }, /* @__PURE__ */ import_react2.default.createElement("span", null, t("diag.eventTiming")), " ", incidentText), /* @__PURE__ */ import_react2.default.createElement("p", { className: "dso-diag-observation" }, /* @__PURE__ */ import_react2.default.createElement("span", null, t("diag.loaf")), " ", loafText), /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-diag-actions" }, /* @__PURE__ */ import_react2.default.createElement("button", { type: "button", className: "dso-update-button", onClick: exportReport }, t("diag.export")), /* @__PURE__ */ import_react2.default.createElement("span", { className: "dso-diag-hint" }, t("diag.exportHint"))), exportError && /* @__PURE__ */ import_react2.default.createElement("p", { className: "dso-update-error" }, t("diag.exportFailed"), ": ", exportError), /* @__PURE__ */ import_react2.default.createElement("p", { className: "dso-diag-note" }, t("diag.privacyNote"))))), updateStore && /* @__PURE__ */ import_react2.default.createElement(UpdateCard, { t, updateStore }), /* @__PURE__ */ import_react2.default.createElement("footer", { className: "dso-footer" }, /* @__PURE__ */ import_react2.default.createElement("span", { className: "dso-footer-note" }, /* @__PURE__ */ import_react2.default.createElement(Icon, { name: "lock" }), t("footer.note")), /* @__PURE__ */ import_react2.default.createElement("button", { type: "button", className: "dso-reset", onClick: () => settings.reset() }, t("footer.reset"))));
+    ), state.diagnostics && /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-diag" }, /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-diag-head" }, /* @__PURE__ */ import_react2.default.createElement("span", { className: `dso-live${live ? "" : " is-idle"}`, "aria-hidden": "true" }), live ? t("diag.live") : t("diag.idle")), /* @__PURE__ */ import_react2.default.createElement("dl", { className: "dso-stats" }, /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-stat" }, /* @__PURE__ */ import_react2.default.createElement("dt", null, t("diag.fps")), /* @__PURE__ */ import_react2.default.createElement("dd", null, speed)), /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-stat" }, /* @__PURE__ */ import_react2.default.createElement("dt", null, t("diag.p95")), /* @__PURE__ */ import_react2.default.createElement("dd", null, p95)), /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-stat" }, /* @__PURE__ */ import_react2.default.createElement("dt", null, t("diag.worst")), /* @__PURE__ */ import_react2.default.createElement("dd", null, worst)), /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-stat" }, /* @__PURE__ */ import_react2.default.createElement("dt", null, t("diag.longTasks")), /* @__PURE__ */ import_react2.default.createElement("dd", null, long)), /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-stat" }, /* @__PURE__ */ import_react2.default.createElement("dt", null, t("diag.longMs")), /* @__PURE__ */ import_react2.default.createElement("dd", null, longMs)), /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-stat" }, /* @__PURE__ */ import_react2.default.createElement("dt", null, t("diag.heap")), /* @__PURE__ */ import_react2.default.createElement("dd", null, heap))), /* @__PURE__ */ import_react2.default.createElement("p", { className: "dso-diag-note" }, t("diag.nodes"), " ", nodes, " · ", t("diag.updated"), snap.running && !snap.longTasksSupported ? ` · ${t("diag.longtaskUnsupported")}` : ""), /* @__PURE__ */ import_react2.default.createElement("p", { className: "dso-diag-load" }, /* @__PURE__ */ import_react2.default.createElement("span", null, t("diag.startup")), " · ", t("diag.domReady"), " ", bootMs(startup.domReadyMs), " · ", t("diag.fcp"), " ", bootMs(startup.fcpMs), " · ", t("diag.load"), " ", bootMs(startup.loadMs), " · ", t("diag.resources"), " ", bootResources), /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-diag-scenarios" }, /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-diag-scenarios-title" }, t("diag.scenariosTitle")), /* @__PURE__ */ import_react2.default.createElement("dl", { className: "dso-scenarios" }, /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-scenario" }, /* @__PURE__ */ import_react2.default.createElement("dt", null, t("diag.scene.workspace")), /* @__PURE__ */ import_react2.default.createElement("dd", null, scenarioValue("workspace"))), /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-scenario" }, /* @__PURE__ */ import_react2.default.createElement("dt", null, t("diag.scene.session")), /* @__PURE__ */ import_react2.default.createElement("dd", null, scenarioValue("session"))), /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-scenario" }, /* @__PURE__ */ import_react2.default.createElement("dt", null, t("diag.scene.scroll")), /* @__PURE__ */ import_react2.default.createElement("dd", null, scrollValue)), /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-scenario" }, /* @__PURE__ */ import_react2.default.createElement("dt", null, t("diag.scene.typing")), /* @__PURE__ */ import_react2.default.createElement("dd", null, scenarioValue("typing")))), /* @__PURE__ */ import_react2.default.createElement("p", { className: "dso-diag-observation" }, /* @__PURE__ */ import_react2.default.createElement("span", null, t("diag.eventTiming")), " ", incidentText), /* @__PURE__ */ import_react2.default.createElement("p", { className: "dso-diag-observation" }, /* @__PURE__ */ import_react2.default.createElement("span", null, t("diag.loaf")), " ", loafText), /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-diag-actions" }, /* @__PURE__ */ import_react2.default.createElement("button", { type: "button", className: "dso-update-button", onClick: exportReport }, t("diag.export")), /* @__PURE__ */ import_react2.default.createElement("span", { className: "dso-diag-hint" }, t("diag.exportHint"))), exportError && /* @__PURE__ */ import_react2.default.createElement("p", { className: "dso-update-error" }, t("diag.exportFailed"), ": ", exportError), /* @__PURE__ */ import_react2.default.createElement("p", { className: "dso-diag-note" }, t("diag.privacyNote"))))), updateStore && /* @__PURE__ */ import_react2.default.createElement(UpdateCard, { t, updateStore, settings }), /* @__PURE__ */ import_react2.default.createElement("footer", { className: "dso-footer" }, /* @__PURE__ */ import_react2.default.createElement("span", { className: "dso-footer-note" }, /* @__PURE__ */ import_react2.default.createElement(Icon, { name: "lock" }), t("footer.note")), /* @__PURE__ */ import_react2.default.createElement("button", { type: "button", className: "dso-reset", onClick: () => settings.reset() }, t("footer.reset"))));
   }
 
   // src/client/index.jsx

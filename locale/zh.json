@@ -33,6 +33,8 @@
   "update.subtitle": "从 GitHub 获取新版本，并让更新节奏由你决定",
   "update.autoLabel": "自动检查并更新",
   "update.autoDesc": "开启后，启动约 20 秒会检查仓库 main 分支；发现版本更高时下载、校验并自动安装。关闭后不在后台联网检查，仍可手动检查并更新。",
+  "sidebar.visibilityLabel": "在用户名上方显示“更新”",
+  "sidebar.visibilityDesc": "在侧栏底部、你的用户名和账号入口上方显示更新入口。默认关闭；关闭后仍可在这里检查并更新。",
   "update.intervalLabel": "自动检查间隔",
   "update.intervalDesc": "两次自动检查之间的最短间隔；偏好的间隔和上次检查时间保存在本机。",
   "update.every": "{n} 分钟",

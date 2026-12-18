@@ -139,10 +139,11 @@ function updateView(remote, pending, localError, t) {
   return { status, current, latest, statusText, statusDesc, errorText }
 }
 
-function UpdateCard({ t, updateStore }) {
+function UpdateCard({ t, updateStore, settings }) {
   const { remote, pending, error: localError } = useSyncExternalStore(
     updateStore.subscribe, updateStore.getSnapshot, updateStore.getSnapshot,
   )
+  const state = useSyncExternalStore(settings.subscribe, settings.getSnapshot, settings.getSnapshot)
   const { status, current, latest, statusText, statusDesc, errorText } = updateView(remote, pending, localError, t)
   const interval = remote?.intervalMinutes ?? 360
   const options = remote?.intervalOptions ?? [30, 60, 180, 360, 720, 1440]
@@ -150,6 +151,10 @@ function UpdateCard({ t, updateStore }) {
 
   return (
     <Card icon="update" title={t('update.title')} subtitle={t('update.subtitle')}>
+      <Row
+        labelId="dso-sidebar-update-label" label={t('sidebar.visibilityLabel')} desc={t('sidebar.visibilityDesc')}
+        control={<StatusSwitch checked={state.sidebarUpdate} onChange={(value) => settings.update({ sidebarUpdate: value })} label={t('sidebar.visibilityLabel')} />}
+      />
       <Row
         labelId="dso-auto-update-label" label={t('update.autoLabel')} desc={t('update.autoDesc')}
         control={<StatusSwitch checked={remote?.autoUpdate ?? true} disabled={!remote || busyNow}
@@ -216,10 +221,11 @@ function sidebarUpdateSummary(remote, pending, localError, t) {
  * compact two-line row; the 56px rail keeps only the icon and state dot.
  * The detail panel is fixed-positioned so it is never clipped by the rail.
  */
-export function SidebarUpdateEntry({ wide, t, updateStore }) {
+export function SidebarUpdateEntry({ wide, t, updateStore, settings }) {
   const { remote, pending, error: localError } = useSyncExternalStore(
     updateStore.subscribe, updateStore.getSnapshot, updateStore.getSnapshot,
   )
+  const state = useSyncExternalStore(settings.subscribe, settings.getSnapshot, settings.getSnapshot)
   const [open, setOpen] = useState(false)
   const triggerRef = useRef(null)
   const summary = sidebarUpdateSummary(remote, pending, localError, t)
@@ -235,6 +241,10 @@ export function SidebarUpdateEntry({ wide, t, updateStore }) {
         : logicalStatus === 'up-to-date' ? 'ok' : 'idle'
 
   useEffect(() => {
+    if (!state.sidebarUpdate) setOpen(false)
+  }, [state.sidebarUpdate])
+
+  useEffect(() => {
     if (!open) return undefined
     const onKeyDown = (event) => {
       if (event.key !== 'Escape') return
@@ -244,6 +254,8 @@ export function SidebarUpdateEntry({ wide, t, updateStore }) {
     globalThis.window?.addEventListener('keydown', onKeyDown)
     return () => globalThis.window?.removeEventListener('keydown', onKeyDown)
   }, [open])
+
+  if (!state.sidebarUpdate) return null
 
   const interval = remote?.intervalMinutes ?? 360
   const options = remote?.intervalOptions ?? [30, 60, 180, 360, 720, 1440]
@@ -507,7 +519,7 @@ export function SettingsSection({ settings, monitor, t, updateStore }) {
         )}
       </Card>
 
-      {updateStore && <UpdateCard t={t} updateStore={updateStore} />}
+      {updateStore && <UpdateCard t={t} updateStore={updateStore} settings={settings} />}
 
       <footer className="dso-footer">
         <span className="dso-footer-note"><Icon name="lock" />{t('footer.note')}</span>

@@ -11,6 +11,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   reduceMotion: false,
   diagnostics: false,
   rpcShare: true,
+  sidebarUpdate: false,
   zoom: 1,
 })
 
@@ -32,6 +33,7 @@ export function sanitizeSettings(raw) {
     reduceMotion: bool('reduceMotion', DEFAULT_SETTINGS.reduceMotion),
     diagnostics: bool('diagnostics', DEFAULT_SETTINGS.diagnostics),
     rpcShare: bool('rpcShare', DEFAULT_SETTINGS.rpcShare),
+    sidebarUpdate: bool('sidebarUpdate', DEFAULT_SETTINGS.sidebarUpdate),
     zoom: clampZoom(input.zoom ?? DEFAULT_SETTINGS.zoom),
   }
 }
