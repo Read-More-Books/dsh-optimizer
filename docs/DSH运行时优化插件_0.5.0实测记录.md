@@ -54,3 +54,7 @@
 - 因升级版本只改版本号/文案，0.4.0 → 0.5.0 没有再次重复完整的下载替换沙箱演示；下载/校验/备份/回滚/重载路径由未改动的自动更新代码和 12 条测试覆盖，0.4.0 有真实更新记录。本轮新增的入口复用同一宿主服务，没有实现第二套更新器。
 - 诊断的性能数据依赖浏览器能力：长任务、Event Timing、LoAF 各有支持检查；`performance.memory` 仅 Chromium 有。仅采当前页、仅内存；页面刷新即丢。开启采样本就需要观察这些性能条目并刷新界面，存在采样开销；数字不是长期基准，也不做逐插件归因。
 - 没有测试多窗口同时打开时的长期轮询负载、复杂屏幕缩放下的像素对齐、NVDA 等读屏软件。已测键盘 Escape、焦点返回和折叠后的 aria-label；其余无障碍交互应继续回归。
+
+## 推送后的生产复核
+
+发布到 `Read-More-Books/dsh-optimizer` 的 `main` 后：`git ls-remote origin refs/heads/main` 与本地 `HEAD` 都指向 `5bc0a007708f58e694941e980a724758b7e182ef`。从生产 `codeload.github.com` 下载的 main 归档可被 `extractArchiveFiles` 解包，并由 `validateReleaseFiles` 验证为 0.5.0（40 个文件，包含侧栏状态模块与 0.5.0 文档）。发布后立即检查时 GitHub raw 可能仍返回缓存中的旧清单（响应 `Cache-Control: max-age=300`）；等待该缓存自然过期后，Node 的 `fetch` 返回 0.5.0，隔离 profile 的侧栏“立即检查并更新”也实测从生产地址读到 `latestVersion:"0.5.0"`、`currentVersion:"0.5.0"`、`status:"up-to-date"`。随后再次完成了自动开关、间隔、折叠轨道、设置诊断与页面无错误检查。
