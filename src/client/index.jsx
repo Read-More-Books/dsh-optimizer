@@ -4,8 +4,10 @@ import en from '../../locale/en.json'
 import { createSettingsStore } from './settings.js'
 import { installStyles } from './styles.js'
 import { createFoldFix } from './fold-fix.js'
+import { installLazyHistory } from './lazy-history.js'
 import { createZoomController } from './zoom-controller.js'
 import { createPerfMonitor } from './perf-monitor.js'
+import { createOwnCostMeter } from './own-cost.js'
 import { installRpcShare } from './rpc-share.js'
 import { createUpdateClient } from './update-client.js'
 import { createUpdateStore } from './update-store.js'
@@ -33,11 +35,13 @@ export function apply(ctx) {
   let storage
   try { storage = win.localStorage } catch { /* memory-only preferences */ }
   const settings = createSettingsStore(storage)
-  const monitor = createPerfMonitor({ window: win, document: doc })
+  const ownCost = createOwnCostMeter()
+  const monitor = createPerfMonitor({ window: win, document: doc, ownCost })
 
   ctx.effect(() => installStyles(doc), 'dsh-optimizer: styles')
-  ctx.effect(() => createZoomController({ window: win, document: doc, settings }).start(), 'dsh-optimizer: zoom')
-  ctx.effect(() => createFoldFix({ window: win, document: doc, settings }).start(), 'dsh-optimizer: fold fix')
+  ctx.effect(() => createZoomController({ window: win, document: doc, settings, ownCost }).start(), 'dsh-optimizer: zoom')
+  ctx.effect(() => createFoldFix({ window: win, document: doc, settings, ownCost }).start(), 'dsh-optimizer: fold fix')
+  ctx.effect(() => installLazyHistory(ctx.slots, settings), 'dsh-optimizer: collapsed history lazy mount')
   ctx.effect(() => {
     const controller = installRpcShare({ window: win, settings })
     return () => controller.dispose()

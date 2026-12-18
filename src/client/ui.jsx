@@ -23,6 +23,12 @@ function Icon({ name }) {
       <path d="M5 4.5h14" opacity=".45" />
     </svg>
   )
+  if (name === 'history') return (
+    <svg {...common}>
+      <path d="M5 6.5h14M5 11.5h14M5 16.5h8" opacity=".65" />
+      <path d="M17 14.5v5M14.5 17h5" />
+    </svg>
+  )
   if (name === 'zoom') return (
     <svg {...common}>
       <circle cx="10.8" cy="10.8" r="5.6" />
@@ -388,6 +394,15 @@ export function SettingsSection({ settings, monitor, t, updateStore }) {
         .replace('{duration}', String(Math.round(loaf.durationMs)))
         .replace('{blocking}', String(Math.round(loaf.blockingMs)))
       : t('diag.noSamples')
+  const selfCost = snap.selfCost ?? { samples: 0 }
+  const selfCostText = selfCost.samples > 0
+    ? t('diag.selfCostValue')
+      .replace('{count}', String(selfCost.samples))
+      .replace('{total}', String(selfCost.totalMs))
+      .replace('{p95}', String(selfCost.p95Ms))
+      .replace('{worst}', String(selfCost.worstMs))
+      .replace('{share}', String(selfCost.sharePercent))
+    : t('diag.noSamples')
   const exportReport = () => {
     try {
       const report = monitor.getReport({ version: VERSION })
@@ -425,6 +440,13 @@ export function SettingsSection({ settings, monitor, t, updateStore }) {
         <Row
           labelId="dso-fold-label" label={t('fold.label')} desc={t('fold.desc')}
           control={<StatusSwitch checked={state.foldFix} onChange={(value) => update({ foldFix: value })} label={t('fold.label')} />}
+        />
+      </Card>
+
+      <Card icon="history" title={t('lazy.title')} subtitle={t('lazy.subtitle')}>
+        <Row
+          labelId="dso-lazy-label" label={t('lazy.label')} desc={t('lazy.desc')}
+          control={<StatusSwitch checked={state.lazyHistory} onChange={(value) => update({ lazyHistory: value })} label={t('lazy.label')} />}
         />
       </Card>
 
@@ -498,6 +520,11 @@ export function SettingsSection({ settings, monitor, t, updateStore }) {
               {' · '}{t('diag.load')} {bootMs(startup.loadMs)}
               {' · '}{t('diag.resources')} {bootResources}
             </p>
+            <div className="dso-diag-selfcost">
+              <span className="dso-diag-selfcost-title">{t('diag.selfCost')}</span>
+              <span className="dso-diag-selfcost-value">{selfCostText}</span>
+            </div>
+            <p className="dso-diag-note">{t('diag.selfCostNote')}</p>
             <div className="dso-diag-scenarios">
               <div className="dso-diag-scenarios-title">{t('diag.scenariosTitle')}</div>
               <dl className="dso-scenarios">

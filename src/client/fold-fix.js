@@ -113,7 +113,7 @@ function disclosureOf(node) {
   return { row, root, scroller }
 }
 
-export function createFoldFix({ window: win, document: doc, settings }) {
+export function createFoldFix({ window: win, document: doc, settings, ownCost }) {
   let disposed = false
   let started = false
   let frame = 0
@@ -146,7 +146,7 @@ export function createFoldFix({ window: win, document: doc, settings }) {
   }
 
   function schedule() {
-    if (!frame && settle) frame = win.requestAnimationFrame(tick)
+    if (!frame && settle) frame = win.requestAnimationFrame(tracked.tick)
   }
 
   function reclaim(s) {
@@ -320,23 +320,32 @@ export function createFoldFix({ window: win, document: doc, settings }) {
     }
   }
 
+  const tracked = {
+    tick: ownCost ? ownCost.wrap(tick) : tick,
+    onClick: ownCost ? ownCost.wrap(onClick) : onClick,
+    onKeyDown: ownCost ? ownCost.wrap(onKeyDown) : onKeyDown,
+    onPointerDown: ownCost ? ownCost.wrap(onPointerDown) : onPointerDown,
+    onWheel: ownCost ? ownCost.wrap(onWheel) : onWheel,
+    onScrollIntent: ownCost ? ownCost.wrap(onScrollIntent) : onScrollIntent,
+  }
+
   function start() {
     if (started || disposed) return
     started = true
-    win.addEventListener('click', onClick, true)
-    win.addEventListener('keydown', onKeyDown, true)
-    win.addEventListener('pointerdown', onPointerDown, true)
-    win.addEventListener('wheel', onWheel, { capture: true, passive: true })
-    win.addEventListener('keydown', onScrollIntent, true)
+    win.addEventListener('click', tracked.onClick, true)
+    win.addEventListener('keydown', tracked.onKeyDown, true)
+    win.addEventListener('pointerdown', tracked.onPointerDown, true)
+    win.addEventListener('wheel', tracked.onWheel, { capture: true, passive: true })
+    win.addEventListener('keydown', tracked.onScrollIntent, true)
     unsubscribe = settings.subscribe(onSettings)
     return () => {
       disposed = true
       started = false
-      win.removeEventListener('click', onClick, true)
-      win.removeEventListener('keydown', onKeyDown, true)
-      win.removeEventListener('pointerdown', onPointerDown, true)
-      win.removeEventListener('wheel', onWheel, true)
-      win.removeEventListener('keydown', onScrollIntent, true)
+      win.removeEventListener('click', tracked.onClick, true)
+      win.removeEventListener('keydown', tracked.onKeyDown, true)
+      win.removeEventListener('pointerdown', tracked.onPointerDown, true)
+      win.removeEventListener('wheel', tracked.onWheel, true)
+      win.removeEventListener('keydown', tracked.onScrollIntent, true)
       unsubscribe?.()
       unsubscribe = null
       clearOpened()

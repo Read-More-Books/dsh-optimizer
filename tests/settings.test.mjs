@@ -29,10 +29,10 @@ test('zoom is clamped to 80–160% and sits on a 5% grid', () => {
 test('settings accept only known, well-typed values', () => {
   assert.deepEqual(sanitizeSettings(null), { ...DEFAULT_SETTINGS })
   assert.deepEqual(sanitizeSettings({
-    foldFix: false, smoothZoom: 'yes', reduceMotion: true,
+    foldFix: false, lazyHistory: true, smoothZoom: 'yes', reduceMotion: true,
     diagnostics: 1, zoom: 99, injected: 'ignored',
   }), {
-    foldFix: false, smoothZoom: true, reduceMotion: true,
+    foldFix: false, lazyHistory: true, smoothZoom: true, reduceMotion: true,
     diagnostics: false, rpcShare: true, sidebarUpdate: false, zoom: 1.6,
   })
 })
@@ -61,6 +61,19 @@ test('the sidebar update entry is off by default and stays an opt-in preference'
   assert.equal(store.update({ sidebarUpdate: 'yes' }), false)
   assert.equal(store.reset(), true)
   assert.equal(store.getSnapshot().sidebarUpdate, false)
+})
+
+test('collapsed-history lazy mounting is experimental and off by default', () => {
+  const oldPreferences = memoryStorage({ [STORAGE_KEY]: JSON.stringify({ zoom: 1.1 }) })
+  assert.equal(createSettingsStore(oldPreferences).getSnapshot().lazyHistory, false)
+  const storage = memoryStorage()
+  const store = createSettingsStore(storage)
+  assert.equal(DEFAULT_SETTINGS.lazyHistory, false)
+  assert.equal(store.update({ lazyHistory: true }), true)
+  assert.equal(JSON.parse(storage.dump()[STORAGE_KEY]).lazyHistory, true)
+  assert.equal(store.update({ lazyHistory: 'yes' }), false)
+  assert.equal(store.reset(), true)
+  assert.equal(store.getSnapshot().lazyHistory, false)
 })
 
 test('store updates, notifies, persists, and resets', () => {

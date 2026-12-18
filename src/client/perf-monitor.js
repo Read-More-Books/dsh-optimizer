@@ -1,3 +1,5 @@
+import { createOwnCostMeter } from './own-cost.js'
+
 const FRAME_WINDOW = 240
 const EMIT_INTERVAL_MS = 500
 const SCENARIO_WINDOW = 360
@@ -76,7 +78,7 @@ function pushBounded(list, value) {
  * every listener. Samples are bounded in memory and never leave the page
  * unless the user explicitly exports the report.
  */
-export function createPerfMonitor({ window: win, document: doc }) {
+export function createPerfMonitor({ window: win, document: doc, ownCost }) {
   let running = false
   let disposed = false
   let rafId = 0
@@ -104,6 +106,8 @@ export function createPerfMonitor({ window: win, document: doc }) {
   let visibilityBound = false
   const listeners = new Set()
   const startup = readPageLoad()
+  const cost = ownCost ?? createOwnCostMeter({ now: () => now() })
+  let tracked
 
   let snapshot = {
     running: false,
@@ -121,6 +125,7 @@ export function createPerfMonitor({ window: win, document: doc }) {
     nodes: 0,
     heapMb: null,
     startup,
+    selfCost: cost.snapshot(),
   }
 
   function readPageLoad() {
@@ -188,6 +193,7 @@ export function createPerfMonitor({ window: win, document: doc }) {
       nodes,
       heapMb,
       startup,
+      selfCost: cost.snapshot(now()),
     }
     lastEmit = now()
     emit()
@@ -220,7 +226,7 @@ export function createPerfMonitor({ window: win, document: doc }) {
       if (typeof win.PerformanceObserver !== 'function') return false
       const supported = win.PerformanceObserver.supportedEntryTypes
       if (Array.isArray(supported) && !supported.includes(type)) return false
-      const observer = new win.PerformanceObserver((list) => onEntries(list.getEntries()))
+      const observer = new win.PerformanceObserver(cost.wrap((list) => onEntries(list.getEntries())))
       observer.observe({ type, buffered: false, ...extra })
       observations.push(observer)
       return true
@@ -276,14 +282,14 @@ export function createPerfMonitor({ window: win, document: doc }) {
     const mine = generation
     const list = kind === 'workspace' ? workspaceSamples : kind === 'session' ? sessionSamples : typingSamples
     try {
-      win.requestAnimationFrame(() => {
+      win.requestAnimationFrame(cost.wrap(() => {
         if (!running || mine !== generation) return
-        win.requestAnimationFrame(() => {
+        win.requestAnimationFrame(cost.wrap(() => {
           if (!running || mine !== generation) return
           const duration = now() - startedAt
           if (Number.isFinite(duration) && duration >= 0) pushBounded(list, duration)
-        })
-      })
+        }))
+      }))
     } catch { /* Diagnostics never block the interaction it measures. */ }
   }
 
@@ -326,19 +332,19 @@ export function createPerfMonitor({ window: win, document: doc }) {
 
   function addListeners() {
     if (visibilityBound) return
-    doc.addEventListener('visibilitychange', onVisibility)
-    doc.addEventListener('click', onClick, true)
-    doc.addEventListener('input', onInput, true)
-    doc.addEventListener('scroll', onScroll, { capture: true, passive: true })
+    doc.addEventListener('visibilitychange', tracked.onVisibility)
+    doc.addEventListener('click', tracked.onClick, true)
+    doc.addEventListener('input', tracked.onInput, true)
+    doc.addEventListener('scroll', tracked.onScroll, { capture: true, passive: true })
     visibilityBound = true
   }
 
   function removeListeners() {
     if (!visibilityBound) return
-    doc.removeEventListener('visibilitychange', onVisibility)
-    doc.removeEventListener('click', onClick, true)
-    doc.removeEventListener('input', onInput, true)
-    doc.removeEventListener('scroll', onScroll, { capture: true, passive: true })
+    doc.removeEventListener('visibilitychange', tracked.onVisibility)
+    doc.removeEventListener('click', tracked.onClick, true)
+    doc.removeEventListener('input', tracked.onInput, true)
+    doc.removeEventListener('scroll', tracked.onScroll, { capture: true, passive: true })
     visibilityBound = false
   }
 
@@ -346,6 +352,7 @@ export function createPerfMonitor({ window: win, document: doc }) {
     if (running || disposed) return
     generation += 1
     running = true
+    cost.begin(now())
     intervals = []
     longTasks = 0
     longTaskMs = 0
@@ -368,7 +375,7 @@ export function createPerfMonitor({ window: win, document: doc }) {
     startObservers()
     addListeners()
     read()
-    rafId = win.requestAnimationFrame(onFrame)
+    rafId = win.requestAnimationFrame(tracked.onFrame)
   }
 
   function stop() {
@@ -378,6 +385,7 @@ export function createPerfMonitor({ window: win, document: doc }) {
       return
     }
     running = false
+    cost.end()
     if (rafId) {
       try { win.cancelAnimationFrame(rafId) } catch { /* already gone */ }
     }
@@ -416,6 +424,7 @@ export function createPerfMonitor({ window: win, document: doc }) {
       loafSupported: false,
       longAnimationFrames: { count: 0, durationMs: 0, blockingMs: 0, worstMs: 0 },
       scenarios: emptyScenarios(),
+      selfCost: cost.snapshot(),
     }
     emit()
   }
@@ -458,6 +467,7 @@ export function createPerfMonitor({ window: win, document: doc }) {
         heapMb: snapshot.heapMb,
       },
       capabilities: { longTasks: longTasksSupported, eventTiming: eventTimingSupported, longAnimationFrames: loafSupported },
+      selfCost: cost.snapshot(now()),
       eventTiming: { summary: summarizeLatencies([...interactionDurations.values()]) },
       longAnimationFrames: {
         count: loafCount,
@@ -472,6 +482,14 @@ export function createPerfMonitor({ window: win, document: doc }) {
         scroll: { sessions: scrollSessions, summary: summarizeFrameIntervals(scrollFrames), samples: samplesForReport(scrollFrames) },
       },
     }
+  }
+
+  tracked = {
+    onFrame: cost.wrap(onFrame),
+    onVisibility: cost.wrap(onVisibility),
+    onClick: cost.wrap(onClick),
+    onInput: cost.wrap(onInput),
+    onScroll: cost.wrap(onScroll),
   }
 
   return {

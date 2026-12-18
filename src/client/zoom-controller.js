@@ -52,7 +52,7 @@ export function normalizeWheelDelta(event, viewportHeight = 800) {
  * - Wheel work is paced to one 5% step and at most one store update per frame.
  * - Ctrl/Cmd+plus/minus/0 are deliberately NOT claimed: those stay native.
  */
-export function createZoomController({ window: win, document: doc, settings }) {
+export function createZoomController({ window: win, document: doc, settings, ownCost }) {
   const root = doc.documentElement
   let disposed = false
   let frame = 0
@@ -86,7 +86,7 @@ export function createZoomController({ window: win, document: doc, settings }) {
     if (next === MIN_ZOOM || next === MAX_ZOOM) {
       accumulator.clear()
     } else if (accumulator.hasWholeStep()) {
-      frame = win.requestAnimationFrame(flushWheel)
+      frame = win.requestAnimationFrame(tracked.flushWheel)
     }
   }
 
@@ -101,7 +101,7 @@ export function createZoomController({ window: win, document: doc, settings }) {
 
   function queueKeyboardStep(steps) {
     keyboardSteps += steps
-    if (!keyboardFrame) keyboardFrame = win.requestAnimationFrame(flushKeyboard)
+    if (!keyboardFrame) keyboardFrame = win.requestAnimationFrame(tracked.flushKeyboard)
   }
 
   function onWheel(event) {
@@ -117,7 +117,7 @@ export function createZoomController({ window: win, document: doc, settings }) {
       return
     }
     accumulator.add(delta)
-    if (!frame) frame = win.requestAnimationFrame(flushWheel)
+    if (!frame) frame = win.requestAnimationFrame(tracked.flushWheel)
   }
 
   function onKeyDown(event) {
@@ -147,18 +147,26 @@ export function createZoomController({ window: win, document: doc, settings }) {
     if (doc.hidden) accumulator.clear()
   }
 
+  const tracked = {
+    onWheel: ownCost ? ownCost.wrap(onWheel) : onWheel,
+    onKeyDown: ownCost ? ownCost.wrap(onKeyDown) : onKeyDown,
+    onVisibility: ownCost ? ownCost.wrap(onVisibility) : onVisibility,
+    flushWheel: ownCost ? ownCost.wrap(flushWheel) : flushWheel,
+    flushKeyboard: ownCost ? ownCost.wrap(flushKeyboard) : flushKeyboard,
+  }
+
   function start() {
-    win.addEventListener('wheel', onWheel, { capture: true, passive: false })
-    win.addEventListener('keydown', onKeyDown, true)
-    doc.addEventListener('visibilitychange', onVisibility)
+    win.addEventListener('wheel', tracked.onWheel, { capture: true, passive: false })
+    win.addEventListener('keydown', tracked.onKeyDown, true)
+    doc.addEventListener('visibilitychange', tracked.onVisibility)
     const unsubscribe = settings.subscribe(apply)
     apply()
     return () => {
       disposed = true
       unsubscribe()
-      win.removeEventListener('wheel', onWheel, { capture: true })
-      win.removeEventListener('keydown', onKeyDown, true)
-      doc.removeEventListener('visibilitychange', onVisibility)
+      win.removeEventListener('wheel', tracked.onWheel, { capture: true })
+      win.removeEventListener('keydown', tracked.onKeyDown, true)
+      doc.removeEventListener('visibilitychange', tracked.onVisibility)
       if (frame) win.cancelAnimationFrame(frame)
       if (keyboardFrame) win.cancelAnimationFrame(keyboardFrame)
       frame = 0

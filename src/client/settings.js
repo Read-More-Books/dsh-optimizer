@@ -7,6 +7,7 @@ export const ZOOM_STEP = 0.05
 
 export const DEFAULT_SETTINGS = Object.freeze({
   foldFix: true,
+  lazyHistory: false,
   smoothZoom: true,
   reduceMotion: false,
   diagnostics: false,
@@ -29,6 +30,7 @@ export function sanitizeSettings(raw) {
   const bool = (key, fallback) => typeof input[key] === 'boolean' ? input[key] : fallback
   return {
     foldFix: bool('foldFix', DEFAULT_SETTINGS.foldFix),
+    lazyHistory: bool('lazyHistory', DEFAULT_SETTINGS.lazyHistory),
     smoothZoom: bool('smoothZoom', DEFAULT_SETTINGS.smoothZoom),
     reduceMotion: bool('reduceMotion', DEFAULT_SETTINGS.reduceMotion),
     diagnostics: bool('diagnostics', DEFAULT_SETTINGS.diagnostics),

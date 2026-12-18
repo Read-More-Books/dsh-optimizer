@@ -43,7 +43,7 @@ var __dshOptimizerClient = (() => {
     apply: () => apply,
     inject: () => inject
   });
-  var import_react3 = __toESM(__require("react"), 1);
+  var import_react4 = __toESM(__require("react"), 1);
 
   // locale/zh.json
   var zh_default = {
@@ -60,6 +60,10 @@ var __dshOptimizerClient = (() => {
     "fold.subtitle": "收起长思考后，不在历史与输入框之间留白",
     "fold.label": "思考折叠后回到底部",
     "fold.desc": "只在你原本跟随对话时生效：展开思考再收起，会收回悬空留白并恢复尾部跟随。若你已经手动上滑、滚轮或触摸回看历史，则完全不会抢走位置。",
+    "lazy.title": "长历史懒挂载（实验）",
+    "lazy.subtitle": "已折叠的过程成员不再常驻 DOM，点开时再补回",
+    "lazy.label": "懒挂载已折叠的过程成员",
+    "lazy.desc": "针对很长的会话：折叠的过程组只保留标题，成员不再常驻页面；点开时重新挂载。可能影响浏览器页内查找或滚动稳定，默认关闭，可随时关回。",
     "zoom.title": "对话缩放",
     "zoom.subtitle": "更大的字，更小的字，都由你掌握",
     "zoom.controls": "界面缩放比例",
@@ -147,6 +151,9 @@ var __dshOptimizerClient = (() => {
     "diag.loaf": "长动画帧（LoAF）",
     "diag.loafUnsupported": "当前浏览器不支持",
     "diag.loafValue": "{count} 个 · 总时长 {duration} ms · 阻塞 {blocking} ms",
+    "diag.selfCost": "插件热路径自耗（毫秒）",
+    "diag.selfCostValue": "{count} 次回调 · 合计 {total} ms · p95 {p95} ms · 最坏 {worst} ms · 约占采样时间 {share}%",
+    "diag.selfCostNote": "只统计 dsh-optimizer 自身回调的同步耗时（诊断采样、折叠修复、缩放），不含 React 渲染、浏览器布局与网络等待；仅在本机内存计算，不产生模型调用。",
     "diag.export": "导出脱敏诊断报告",
     "diag.exportHint": "本机 JSON；不含文字、标题、ID、URL 或 Cookie",
     "diag.exportFailed": "导出失败",
@@ -175,6 +182,10 @@ var __dshOptimizerClient = (() => {
     "fold.subtitle": "No blank band between history and composer after collapsing a long thought",
     "fold.label": "Return to bottom after a thinking fold",
     "fold.desc": "Only acts when you were following the conversation: expanding and re-collapsing a thought reclaims fold room and restores tail-following. If you already scrolled, swiped, or wheeled up to read history, your position is left alone.",
+    "lazy.title": "Lazy history mounting (experimental)",
+    "lazy.subtitle": "Collapsed process members leave the DOM and return when opened",
+    "lazy.label": "Lazy-mount collapsed process members",
+    "lazy.desc": "For very long sessions: a collapsed process group keeps its header while its members no longer stay mounted; opening it mounts them again. Browser find-in-page or scroll stability may be affected. Off by default and reversible at any time.",
     "zoom.title": "Chat zoom",
     "zoom.subtitle": "Bigger or smaller, on your terms",
     "zoom.controls": "Interface zoom level",
@@ -262,6 +273,9 @@ var __dshOptimizerClient = (() => {
     "diag.loaf": "Long animation frames (LoAF)",
     "diag.loafUnsupported": "Unavailable in this browser",
     "diag.loafValue": "{count} frames · {duration} ms total · {blocking} ms blocking",
+    "diag.selfCost": "Plugin hot-path self cost (ms)",
+    "diag.selfCostValue": "{count} callbacks · {total} ms total · p95 {p95} ms · worst {worst} ms · about {share}% of sampling time",
+    "diag.selfCostNote": "Synchronous time in dsh-optimizer's own callbacks only (diagnostics, fold fix, zoom). React rendering, browser layout and network waiting are excluded; computed locally in memory with no model calls.",
     "diag.export": "Export sanitized report",
     "diag.exportHint": "Local JSON; no text, titles, IDs, URLs or cookies",
     "diag.exportFailed": "Export failed",
@@ -282,6 +296,7 @@ var __dshOptimizerClient = (() => {
   var ZOOM_STEP = 0.05;
   var DEFAULT_SETTINGS = Object.freeze({
     foldFix: true,
+    lazyHistory: false,
     smoothZoom: true,
     reduceMotion: false,
     diagnostics: false,
@@ -300,6 +315,7 @@ var __dshOptimizerClient = (() => {
     const bool = (key, fallback) => typeof input[key] === "boolean" ? input[key] : fallback;
     return {
       foldFix: bool("foldFix", DEFAULT_SETTINGS.foldFix),
+      lazyHistory: bool("lazyHistory", DEFAULT_SETTINGS.lazyHistory),
       smoothZoom: bool("smoothZoom", DEFAULT_SETTINGS.smoothZoom),
       reduceMotion: bool("reduceMotion", DEFAULT_SETTINGS.reduceMotion),
       diagnostics: bool("diagnostics", DEFAULT_SETTINGS.diagnostics),
@@ -461,6 +477,9 @@ html[data-dsh-optimizer-reduce-motion] [data-chat-flow] * {
 .dso-stat dd.is-small { font-size: 11.5px; font-weight: 500; padding-top: 3px; color: var(--dso-muted); }
 .dso-diag-note { margin: 7px 0 0; color: var(--dso-faint); font-size: 10.5px; line-height: 1.55; }
 .dso-diag-load { margin: 6px 0 0; color: var(--dso-muted); font-size: 10.5px; line-height: 1.55; font-variant-numeric: tabular-nums; }
+.dso-diag-selfcost { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 9px; margin-top: 8px; padding-top: 7px; border-top: 1px dashed var(--dso-line); font-size: 10.5px; line-height: 1.55; font-variant-numeric: tabular-nums; }
+.dso-diag-selfcost-title { font-weight: 600; color: var(--dso-text); }
+.dso-diag-selfcost-value { color: var(--dso-accent); font-weight: 600; }
 .dso-diag-scenarios { margin-top: 10px; padding-top: 10px; border-top: 1px solid color-mix(in srgb, var(--dso-border) 62%, transparent); }
 .dso-diag-scenarios-title { margin-bottom: 6px; color: var(--dso-muted); font-size: 10.5px; font-weight: 600; }
 .dso-scenarios { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: 0; }
@@ -700,7 +719,7 @@ html[data-dsh-optimizer-reduce-motion] [data-chat-flow] * {
     if (!root || !scroller) return null;
     return { row, root, scroller };
   }
-  function createFoldFix({ window: win, document: doc, settings }) {
+  function createFoldFix({ window: win, document: doc, settings, ownCost }) {
     let disposed = false;
     let started = false;
     let frame = 0;
@@ -726,7 +745,7 @@ html[data-dsh-optimizer-reduce-motion] [data-chat-flow] * {
       frame = 0;
     }
     function schedule() {
-      if (!frame && settle) frame = win.requestAnimationFrame(tick);
+      if (!frame && settle) frame = win.requestAnimationFrame(tracked.tick);
     }
     function reclaim(s) {
       const scroller = s.scroller;
@@ -863,23 +882,31 @@ html[data-dsh-optimizer-reduce-motion] [data-chat-flow] * {
         endSettle();
       }
     }
+    const tracked = {
+      tick: ownCost ? ownCost.wrap(tick) : tick,
+      onClick: ownCost ? ownCost.wrap(onClick) : onClick,
+      onKeyDown: ownCost ? ownCost.wrap(onKeyDown) : onKeyDown,
+      onPointerDown: ownCost ? ownCost.wrap(onPointerDown) : onPointerDown,
+      onWheel: ownCost ? ownCost.wrap(onWheel) : onWheel,
+      onScrollIntent: ownCost ? ownCost.wrap(onScrollIntent) : onScrollIntent
+    };
     function start() {
       if (started || disposed) return;
       started = true;
-      win.addEventListener("click", onClick, true);
-      win.addEventListener("keydown", onKeyDown, true);
-      win.addEventListener("pointerdown", onPointerDown, true);
-      win.addEventListener("wheel", onWheel, { capture: true, passive: true });
-      win.addEventListener("keydown", onScrollIntent, true);
+      win.addEventListener("click", tracked.onClick, true);
+      win.addEventListener("keydown", tracked.onKeyDown, true);
+      win.addEventListener("pointerdown", tracked.onPointerDown, true);
+      win.addEventListener("wheel", tracked.onWheel, { capture: true, passive: true });
+      win.addEventListener("keydown", tracked.onScrollIntent, true);
       unsubscribe = settings.subscribe(onSettings);
       return () => {
         disposed = true;
         started = false;
-        win.removeEventListener("click", onClick, true);
-        win.removeEventListener("keydown", onKeyDown, true);
-        win.removeEventListener("pointerdown", onPointerDown, true);
-        win.removeEventListener("wheel", onWheel, true);
-        win.removeEventListener("keydown", onScrollIntent, true);
+        win.removeEventListener("click", tracked.onClick, true);
+        win.removeEventListener("keydown", tracked.onKeyDown, true);
+        win.removeEventListener("pointerdown", tracked.onPointerDown, true);
+        win.removeEventListener("wheel", tracked.onWheel, true);
+        win.removeEventListener("keydown", tracked.onScrollIntent, true);
         unsubscribe?.();
         unsubscribe = null;
         clearOpened();
@@ -887,6 +914,232 @@ html[data-dsh-optimizer-reduce-motion] [data-chat-flow] * {
       };
     }
     return { start };
+  }
+
+  // src/client/lazy-history.js
+  var import_react = __toESM(__require("react"), 1);
+
+  // src/client/lazy-history-core.js
+  var proxies = /* @__PURE__ */ new WeakMap();
+  function isRenderableSlotComponent(value) {
+    return value !== null && (typeof value === "function" || typeof value === "object");
+  }
+  function isMemberList(value) {
+    return Array.isArray(value) && value.every((member) => member?.kind === "node" && typeof member?.key === "string");
+  }
+  function hideMemberList(members) {
+    if (!isMemberList(members)) return members;
+    const cached = proxies.get(members);
+    if (cached) return cached;
+    const proxy = new Proxy(members, {
+      get(target, property, receiver) {
+        if (property === "map") return () => [];
+        return Reflect.get(target, property, receiver);
+      }
+    });
+    proxies.set(members, proxy);
+    return proxy;
+  }
+  function classifyGroupActionElement(element) {
+    if (!element || typeof element.hasAttribute !== "function") return null;
+    try {
+      if (element.hasAttribute("data-step-process") && element.hasAttribute("data-chat-group-key")) {
+        return { part: "root", groupKey: element.getAttribute("data-chat-group-key") };
+      }
+      if (element.hasAttribute("data-step-process-body")) {
+        const root = element.closest?.("[data-step-process][data-chat-group-key]");
+        const groupKey = root?.getAttribute?.("data-chat-group-key");
+        if (groupKey) return { part: "body", groupKey };
+      }
+    } catch {
+    }
+    return null;
+  }
+  function createLazyHistoryController() {
+    const groups = /* @__PURE__ */ new Map();
+    const listeners = /* @__PURE__ */ new Set();
+    function state(groupKey) {
+      let record = groups.get(groupKey);
+      if (!record) {
+        record = { rootHidden: null, bodyHidden: null };
+        groups.set(groupKey, record);
+      }
+      return record;
+    }
+    function isShown(groupKey) {
+      return groups.get(groupKey)?.rootHidden === false && groups.get(groupKey)?.bodyHidden === false;
+    }
+    function emit() {
+      for (const listener of [...listeners]) {
+        try {
+          listener();
+        } catch {
+        }
+      }
+    }
+    function setPart(groupKey, part, hidden) {
+      if (typeof groupKey !== "string" || part !== "root" && part !== "body") return;
+      const record = state(groupKey);
+      const key = part === "root" ? "rootHidden" : "bodyHidden";
+      const next = hidden === true;
+      if (record[key] === next) return;
+      const before = isShown(groupKey);
+      record[key] = next;
+      if (isShown(groupKey) !== before) emit();
+    }
+    function clear() {
+      if (groups.size === 0) return;
+      groups.clear();
+      emit();
+    }
+    return {
+      subscribe(listener) {
+        listeners.add(listener);
+        return () => listeners.delete(listener);
+      },
+      isShown,
+      setPart,
+      clear,
+      stats() {
+        let shown = 0;
+        let hidden = 0;
+        for (const key of groups.keys()) {
+          if (isShown(key)) shown += 1;
+          else hidden += 1;
+        }
+        return { tracked: groups.size, shown, hidden };
+      }
+    };
+  }
+
+  // src/client/lazy-history.js
+  var LazyHistoryContext = import_react.default.createContext(null);
+  function createHooks(originalUseChatGroup, originalUseGroupAction, controller) {
+    function useLazyChatGroup(groupKey, selector) {
+      const context = import_react.default.useContext(LazyHistoryContext);
+      const enabled = context?.enabled === true && context.controller === controller;
+      const shown = import_react.default.useSyncExternalStore(
+        controller.subscribe,
+        () => enabled ? controller.isShown(groupKey) : true,
+        () => true
+      );
+      const wrappedSelector = import_react.default.useMemo(() => {
+        if (!enabled || shown || typeof selector !== "function") return selector;
+        return (group) => hideMemberList(selector(group));
+      }, [selector, enabled, shown]);
+      return originalUseChatGroup(groupKey, wrappedSelector);
+    }
+    function useLazyGroupAction(hidden, reveal) {
+      const ref = originalUseGroupAction(hidden, reveal);
+      const context = import_react.default.useContext(LazyHistoryContext);
+      const enabled = context?.enabled === true && context.controller === controller;
+      import_react.default.useLayoutEffect(() => {
+        if (!enabled) return void 0;
+        const element = ref?.current;
+        if (!element) return void 0;
+        const part = classifyGroupActionElement(element);
+        if (!part) return void 0;
+        const report = () => controller.setPart(part.groupKey, part.part, element.hasAttribute("hidden"));
+        report();
+        let observer;
+        try {
+          const View = element.ownerDocument?.defaultView;
+          const MutationObserver = View?.MutationObserver ?? globalThis.MutationObserver;
+          if (typeof MutationObserver === "function") {
+            observer = new MutationObserver(report);
+            observer.observe(element, { attributes: true, attributeFilter: ["hidden"] });
+          }
+        } catch {
+        }
+        return () => {
+          observer?.disconnect();
+        };
+      }, [enabled, ref]);
+      return ref;
+    }
+    return { useChatGroup: useLazyChatGroup, useGroupAction: useLazyGroupAction };
+  }
+  function createLazyHistoryFlow(Original, { settings, controller }) {
+    function LazyHistoryFlow(props) {
+      const enabled = import_react.default.useSyncExternalStore(
+        settings.subscribe,
+        () => settings.getSnapshot().lazyHistory === true,
+        () => false
+      );
+      const originalUseChatGroup = props.useChatGroup;
+      const originalUseGroupAction = props.useGroupAction;
+      const hooks = import_react.default.useMemo(
+        () => typeof originalUseChatGroup === "function" && typeof originalUseGroupAction === "function" ? createHooks(originalUseChatGroup, originalUseGroupAction, controller) : null,
+        [originalUseChatGroup, originalUseGroupAction, controller]
+      );
+      import_react.default.useEffect(() => {
+        if (!enabled) controller.clear();
+      }, [enabled]);
+      const context = import_react.default.useMemo(() => ({ enabled: enabled && hooks !== null, controller }), [enabled, hooks]);
+      if (!hooks) return import_react.default.createElement(Original, props);
+      return import_react.default.createElement(
+        LazyHistoryContext.Provider,
+        { value: context },
+        import_react.default.createElement(Original, {
+          ...props,
+          useChatGroup: hooks.useChatGroup,
+          useGroupAction: hooks.useGroupAction
+        })
+      );
+    }
+    return LazyHistoryFlow;
+  }
+  function installLazyHistory(slots, settings) {
+    const controller = createLazyHistoryController();
+    const patched = /* @__PURE__ */ new Map();
+    function restore(entry, saved) {
+      if (entry.component === saved.wrapped) entry.component = saved.original;
+      patched.delete(entry);
+    }
+    function restoreAll() {
+      for (const [entry, saved] of [...patched]) restore(entry, saved);
+    }
+    function sync() {
+      const entries = slots.entriesOfSlot?.("conversation.chat.flow") ?? [];
+      const winners = new Set(entries);
+      for (const [entry, saved] of [...patched]) {
+        if (!winners.has(entry)) restore(entry, saved);
+      }
+      for (const entry of entries) {
+        if (patched.has(entry) || !isRenderableSlotComponent(entry?.component)) continue;
+        const original = entry.component;
+        const wrapped = createLazyHistoryFlow(original, { settings, controller });
+        try {
+          entry.component = wrapped;
+        } catch {
+          continue;
+        }
+        if (entry.component === wrapped) patched.set(entry, { original, wrapped });
+      }
+    }
+    const disposeInjection = slots.inject("conversation.chat.flow", () => {
+      let unsubscribe = () => {
+      };
+      try {
+        sync();
+        unsubscribe = slots.subscribe?.("conversation.chat.flow", sync) ?? unsubscribe;
+      } catch (error) {
+        restoreAll();
+        throw error;
+      }
+      return () => {
+        unsubscribe();
+        restoreAll();
+      };
+    });
+    return () => {
+      try {
+        disposeInjection?.();
+      } catch {
+      }
+      restoreAll();
+      controller.clear();
+    };
   }
 
   // src/client/zoom-controller.js
@@ -923,7 +1176,7 @@ html[data-dsh-optimizer-reduce-motion] [data-chat-flow] * {
     if (event?.deltaMode === 2) return raw * viewportHeight;
     return raw;
   }
-  function createZoomController({ window: win, document: doc, settings }) {
+  function createZoomController({ window: win, document: doc, settings, ownCost }) {
     const root = doc.documentElement;
     let disposed = false;
     let frame = 0;
@@ -955,7 +1208,7 @@ html[data-dsh-optimizer-reduce-motion] [data-chat-flow] * {
       if (next === MIN_ZOOM || next === MAX_ZOOM) {
         accumulator.clear();
       } else if (accumulator.hasWholeStep()) {
-        frame = win.requestAnimationFrame(flushWheel);
+        frame = win.requestAnimationFrame(tracked.flushWheel);
       }
     }
     function flushKeyboard() {
@@ -968,7 +1221,7 @@ html[data-dsh-optimizer-reduce-motion] [data-chat-flow] * {
     }
     function queueKeyboardStep(steps) {
       keyboardSteps += steps;
-      if (!keyboardFrame) keyboardFrame = win.requestAnimationFrame(flushKeyboard);
+      if (!keyboardFrame) keyboardFrame = win.requestAnimationFrame(tracked.flushKeyboard);
     }
     function onWheel(event) {
       if (event.defaultPrevented || !(event.ctrlKey || event.metaKey) || event.altKey) return;
@@ -983,7 +1236,7 @@ html[data-dsh-optimizer-reduce-motion] [data-chat-flow] * {
         return;
       }
       accumulator.add(delta);
-      if (!frame) frame = win.requestAnimationFrame(flushWheel);
+      if (!frame) frame = win.requestAnimationFrame(tracked.flushWheel);
     }
     function onKeyDown(event) {
       if (event.defaultPrevented || event.repeat) return;
@@ -1010,18 +1263,25 @@ html[data-dsh-optimizer-reduce-motion] [data-chat-flow] * {
     function onVisibility() {
       if (doc.hidden) accumulator.clear();
     }
+    const tracked = {
+      onWheel: ownCost ? ownCost.wrap(onWheel) : onWheel,
+      onKeyDown: ownCost ? ownCost.wrap(onKeyDown) : onKeyDown,
+      onVisibility: ownCost ? ownCost.wrap(onVisibility) : onVisibility,
+      flushWheel: ownCost ? ownCost.wrap(flushWheel) : flushWheel,
+      flushKeyboard: ownCost ? ownCost.wrap(flushKeyboard) : flushKeyboard
+    };
     function start() {
-      win.addEventListener("wheel", onWheel, { capture: true, passive: false });
-      win.addEventListener("keydown", onKeyDown, true);
-      doc.addEventListener("visibilitychange", onVisibility);
+      win.addEventListener("wheel", tracked.onWheel, { capture: true, passive: false });
+      win.addEventListener("keydown", tracked.onKeyDown, true);
+      doc.addEventListener("visibilitychange", tracked.onVisibility);
       const unsubscribe = settings.subscribe(apply2);
       apply2();
       return () => {
         disposed = true;
         unsubscribe();
-        win.removeEventListener("wheel", onWheel, { capture: true });
-        win.removeEventListener("keydown", onKeyDown, true);
-        doc.removeEventListener("visibilitychange", onVisibility);
+        win.removeEventListener("wheel", tracked.onWheel, { capture: true });
+        win.removeEventListener("keydown", tracked.onKeyDown, true);
+        doc.removeEventListener("visibilitychange", tracked.onVisibility);
         if (frame) win.cancelAnimationFrame(frame);
         if (keyboardFrame) win.cancelAnimationFrame(keyboardFrame);
         frame = 0;
@@ -1032,6 +1292,83 @@ html[data-dsh-optimizer-reduce-motion] [data-chat-flow] * {
       };
     }
     return { start };
+  }
+
+  // src/client/own-cost.js
+  var DEFAULT_WINDOW = 240;
+  var rounded = (value, digits = 3) => Number(value.toFixed(digits));
+  function createOwnCostMeter({ now = () => globalThis.performance?.now?.() ?? Date.now(), windowSize = DEFAULT_WINDOW } = {}) {
+    let active = false;
+    let startedAt = 0;
+    let count = 0;
+    let totalMs = 0;
+    let worstMs = 0;
+    let cursor = 0;
+    let ring = [];
+    let depth = 0;
+    function begin(at = now()) {
+      active = true;
+      startedAt = Number.isFinite(at) ? at : 0;
+      count = 0;
+      totalMs = 0;
+      worstMs = 0;
+      cursor = 0;
+      ring = [];
+      depth = 0;
+    }
+    function end() {
+      active = false;
+      count = 0;
+      totalMs = 0;
+      worstMs = 0;
+      cursor = 0;
+      ring = [];
+      depth = 0;
+    }
+    function record(duration) {
+      if (!active || !Number.isFinite(duration) || duration < 0) return;
+      count += 1;
+      totalMs += duration;
+      worstMs = Math.max(worstMs, duration);
+      if (ring.length < windowSize) ring.push(duration);
+      else {
+        ring[cursor] = duration;
+        cursor = (cursor + 1) % windowSize;
+      }
+    }
+    function wrap(fn) {
+      return function measuredCallback(...args) {
+        if (!active || depth > 0) return fn.apply(this, args);
+        const started = now();
+        depth = 1;
+        try {
+          return fn.apply(this, args);
+        } finally {
+          depth = 0;
+          record(now() - started);
+        }
+      };
+    }
+    function snapshot(at = now()) {
+      const sorted = [...ring].sort((a, b) => a - b);
+      const activeMs = active && Number.isFinite(at) ? Math.max(0, at - startedAt) : 0;
+      const p95 = sorted.length > 0 ? sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.95))] : 0;
+      return {
+        samples: count,
+        totalMs: rounded(totalMs),
+        meanMs: count > 0 ? rounded(totalMs / count) : 0,
+        p95Ms: rounded(p95),
+        worstMs: rounded(worstMs),
+        activeMs: rounded(activeMs),
+        sharePercent: activeMs > 0 ? rounded(totalMs / activeMs * 100, 2) : 0,
+        windowSamples: ring.length,
+        windowSize,
+        scope: "dsh-optimizer own synchronous callbacks (diagnostics sampling, fold fix, zoom); excludes React rendering, browser work and network waiting"
+      };
+    }
+    return { begin, end, record, wrap, snapshot, get active() {
+      return active;
+    } };
   }
 
   // src/client/perf-monitor.js
@@ -1091,7 +1428,7 @@ html[data-dsh-optimizer-reduce-motion] [data-chat-flow] * {
     list.push(value);
     if (list.length > SCENARIO_WINDOW) list.splice(0, list.length - SCENARIO_WINDOW);
   }
-  function createPerfMonitor({ window: win, document: doc }) {
+  function createPerfMonitor({ window: win, document: doc, ownCost }) {
     let running = false;
     let disposed = false;
     let rafId = 0;
@@ -1119,6 +1456,8 @@ html[data-dsh-optimizer-reduce-motion] [data-chat-flow] * {
     let visibilityBound = false;
     const listeners = /* @__PURE__ */ new Set();
     const startup = readPageLoad();
+    const cost = ownCost ?? createOwnCostMeter({ now: () => now() });
+    let tracked;
     let snapshot = {
       running: false,
       fps: 0,
@@ -1134,7 +1473,8 @@ html[data-dsh-optimizer-reduce-motion] [data-chat-flow] * {
       scenarios: emptyScenarios(),
       nodes: 0,
       heapMb: null,
-      startup
+      startup,
+      selfCost: cost.snapshot()
     };
     function readPageLoad() {
       try {
@@ -1202,7 +1542,8 @@ html[data-dsh-optimizer-reduce-motion] [data-chat-flow] * {
         scenarios: scenariosSnapshot(),
         nodes,
         heapMb,
-        startup
+        startup,
+        selfCost: cost.snapshot(now())
       };
       lastEmit = now();
       emit();
@@ -1231,7 +1572,7 @@ html[data-dsh-optimizer-reduce-motion] [data-chat-flow] * {
         if (typeof win.PerformanceObserver !== "function") return false;
         const supported = win.PerformanceObserver.supportedEntryTypes;
         if (Array.isArray(supported) && !supported.includes(type)) return false;
-        const observer = new win.PerformanceObserver((list) => onEntries(list.getEntries()));
+        const observer = new win.PerformanceObserver(cost.wrap((list) => onEntries(list.getEntries())));
         observer.observe({ type, buffered: false, ...extra });
         observations.push(observer);
         return true;
@@ -1278,14 +1619,14 @@ html[data-dsh-optimizer-reduce-motion] [data-chat-flow] * {
       const mine = generation;
       const list = kind === "workspace" ? workspaceSamples : kind === "session" ? sessionSamples : typingSamples;
       try {
-        win.requestAnimationFrame(() => {
+        win.requestAnimationFrame(cost.wrap(() => {
           if (!running || mine !== generation) return;
-          win.requestAnimationFrame(() => {
+          win.requestAnimationFrame(cost.wrap(() => {
             if (!running || mine !== generation) return;
             const duration = now() - startedAt;
             if (Number.isFinite(duration) && duration >= 0) pushBounded(list, duration);
-          });
-        });
+          }));
+        }));
       } catch {
       }
     }
@@ -1325,24 +1666,25 @@ html[data-dsh-optimizer-reduce-motion] [data-chat-flow] * {
     }
     function addListeners() {
       if (visibilityBound) return;
-      doc.addEventListener("visibilitychange", onVisibility);
-      doc.addEventListener("click", onClick, true);
-      doc.addEventListener("input", onInput, true);
-      doc.addEventListener("scroll", onScroll, { capture: true, passive: true });
+      doc.addEventListener("visibilitychange", tracked.onVisibility);
+      doc.addEventListener("click", tracked.onClick, true);
+      doc.addEventListener("input", tracked.onInput, true);
+      doc.addEventListener("scroll", tracked.onScroll, { capture: true, passive: true });
       visibilityBound = true;
     }
     function removeListeners() {
       if (!visibilityBound) return;
-      doc.removeEventListener("visibilitychange", onVisibility);
-      doc.removeEventListener("click", onClick, true);
-      doc.removeEventListener("input", onInput, true);
-      doc.removeEventListener("scroll", onScroll, { capture: true, passive: true });
+      doc.removeEventListener("visibilitychange", tracked.onVisibility);
+      doc.removeEventListener("click", tracked.onClick, true);
+      doc.removeEventListener("input", tracked.onInput, true);
+      doc.removeEventListener("scroll", tracked.onScroll, { capture: true, passive: true });
       visibilityBound = false;
     }
     function start() {
       if (running || disposed) return;
       generation += 1;
       running = true;
+      cost.begin(now());
       intervals = [];
       longTasks = 0;
       longTaskMs = 0;
@@ -1365,7 +1707,7 @@ html[data-dsh-optimizer-reduce-motion] [data-chat-flow] * {
       startObservers();
       addListeners();
       read();
-      rafId = win.requestAnimationFrame(onFrame);
+      rafId = win.requestAnimationFrame(tracked.onFrame);
     }
     function stop() {
       generation += 1;
@@ -1374,6 +1716,7 @@ html[data-dsh-optimizer-reduce-motion] [data-chat-flow] * {
         return;
       }
       running = false;
+      cost.end();
       if (rafId) {
         try {
           win.cancelAnimationFrame(rafId);
@@ -1417,7 +1760,8 @@ html[data-dsh-optimizer-reduce-motion] [data-chat-flow] * {
         interactions: summarizeLatencies([]),
         loafSupported: false,
         longAnimationFrames: { count: 0, durationMs: 0, blockingMs: 0, worstMs: 0 },
-        scenarios: emptyScenarios()
+        scenarios: emptyScenarios(),
+        selfCost: cost.snapshot()
       };
       emit();
     }
@@ -1456,6 +1800,7 @@ html[data-dsh-optimizer-reduce-motion] [data-chat-flow] * {
           heapMb: snapshot.heapMb
         },
         capabilities: { longTasks: longTasksSupported, eventTiming: eventTimingSupported, longAnimationFrames: loafSupported },
+        selfCost: cost.snapshot(now()),
         eventTiming: { summary: summarizeLatencies([...interactionDurations.values()]) },
         longAnimationFrames: {
           count: loafCount,
@@ -1471,6 +1816,13 @@ html[data-dsh-optimizer-reduce-motion] [data-chat-flow] * {
         }
       };
     }
+    tracked = {
+      onFrame: cost.wrap(onFrame),
+      onVisibility: cost.wrap(onVisibility),
+      onClick: cost.wrap(onClick),
+      onInput: cost.wrap(onInput),
+      onScroll: cost.wrap(onScroll)
+    };
     return {
       getSnapshot: () => snapshot,
       subscribe(listener) {
@@ -1804,10 +2156,10 @@ ${JSON.stringify(canonical(query))}`, rpcId };
   }
 
   // src/client/hud.jsx
-  var import_react = __toESM(__require("react"), 1);
+  var import_react2 = __toESM(__require("react"), 1);
   function Hud({ settings, monitor, t }) {
-    const state = (0, import_react.useSyncExternalStore)(settings.subscribe, settings.getSnapshot, settings.getSnapshot);
-    const snap = (0, import_react.useSyncExternalStore)(monitor.subscribe, monitor.getSnapshot, monitor.getSnapshot);
+    const state = (0, import_react2.useSyncExternalStore)(settings.subscribe, settings.getSnapshot, settings.getSnapshot);
+    const snap = (0, import_react2.useSyncExternalStore)(monitor.subscribe, monitor.getSnapshot, monitor.getSnapshot);
     if (!state.diagnostics) return null;
     const fps = snap.fps > 0 ? String(Math.round(snap.fps)) : "—";
     const p95 = snap.fps > 0 ? `${Math.round(snap.p95)}ms` : "—";
@@ -1817,7 +2169,7 @@ ${JSON.stringify(canonical(query))}`, rpcId };
       [`${snap.longTasks} ${t("hud.longTasks")}`, "longTasks"]
     ];
     const setZoom = (zoom) => settings.update({ zoom });
-    return /* @__PURE__ */ import_react.default.createElement(
+    return /* @__PURE__ */ import_react2.default.createElement(
       "div",
       {
         className: "dso-hud",
@@ -1826,9 +2178,9 @@ ${JSON.stringify(canonical(query))}`, rpcId };
         "aria-live": "off",
         "aria-label": pieces.map(([text]) => text).join(" · ")
       },
-      /* @__PURE__ */ import_react.default.createElement("span", { className: "dso-hud-dot", "aria-hidden": "true" }),
-      /* @__PURE__ */ import_react.default.createElement("span", { className: "dso-hud-metrics" }, pieces.map(([text, key], index) => /* @__PURE__ */ import_react.default.createElement(import_react.default.Fragment, { key }, index > 0 && /* @__PURE__ */ import_react.default.createElement("span", { className: "dso-hud-sep", "aria-hidden": "true" }, "·"), /* @__PURE__ */ import_react.default.createElement("span", { "data-metric": key }, text)))),
-      /* @__PURE__ */ import_react.default.createElement("span", { className: "dso-hud-zoom" }, /* @__PURE__ */ import_react.default.createElement(
+      /* @__PURE__ */ import_react2.default.createElement("span", { className: "dso-hud-dot", "aria-hidden": "true" }),
+      /* @__PURE__ */ import_react2.default.createElement("span", { className: "dso-hud-metrics" }, pieces.map(([text, key], index) => /* @__PURE__ */ import_react2.default.createElement(import_react2.default.Fragment, { key }, index > 0 && /* @__PURE__ */ import_react2.default.createElement("span", { className: "dso-hud-sep", "aria-hidden": "true" }, "·"), /* @__PURE__ */ import_react2.default.createElement("span", { "data-metric": key }, text)))),
+      /* @__PURE__ */ import_react2.default.createElement("span", { className: "dso-hud-zoom" }, /* @__PURE__ */ import_react2.default.createElement(
         "button",
         {
           type: "button",
@@ -1839,7 +2191,7 @@ ${JSON.stringify(canonical(query))}`, rpcId };
           onClick: () => setZoom(zoomBy(state.zoom, -1))
         },
         "−"
-      ), /* @__PURE__ */ import_react.default.createElement(
+      ), /* @__PURE__ */ import_react2.default.createElement(
         "button",
         {
           type: "button",
@@ -1850,7 +2202,7 @@ ${JSON.stringify(canonical(query))}`, rpcId };
         },
         Math.round(state.zoom * 100),
         "%"
-      ), /* @__PURE__ */ import_react.default.createElement(
+      ), /* @__PURE__ */ import_react2.default.createElement(
         "button",
         {
           type: "button",
@@ -1866,10 +2218,10 @@ ${JSON.stringify(canonical(query))}`, rpcId };
   }
 
   // src/client/ui.jsx
-  var import_react2 = __toESM(__require("react"), 1);
+  var import_react3 = __toESM(__require("react"), 1);
 
   // src/client/version.js
-  var VERSION = "0.5.1";
+  var VERSION = "0.6.0";
 
   // src/client/ui.jsx
   function Icon({ name }) {
@@ -1883,18 +2235,19 @@ ${JSON.stringify(canonical(query))}`, rpcId };
       "aria-hidden": true,
       focusable: false
     };
-    if (name === "gauge") return /* @__PURE__ */ import_react2.default.createElement("svg", { ...common }, /* @__PURE__ */ import_react2.default.createElement("path", { d: "M4.2 17a8.8 8.8 0 1 1 15.6 0" }), /* @__PURE__ */ import_react2.default.createElement("path", { d: "M12 14l3.7-4.7" }), /* @__PURE__ */ import_react2.default.createElement("circle", { cx: "12", cy: "14", r: "1.45", fill: "currentColor", stroke: "none" }), /* @__PURE__ */ import_react2.default.createElement("path", { d: "M5.8 19.3h12.4", opacity: ".45" }));
-    if (name === "fold") return /* @__PURE__ */ import_react2.default.createElement("svg", { ...common }, /* @__PURE__ */ import_react2.default.createElement("path", { d: "M6.5 8.2L12 13.2l5.5-5" }), /* @__PURE__ */ import_react2.default.createElement("path", { d: "M6.5 13.5L12 18.5l5.5-5" }), /* @__PURE__ */ import_react2.default.createElement("path", { d: "M5 4.5h14", opacity: ".45" }));
-    if (name === "zoom") return /* @__PURE__ */ import_react2.default.createElement("svg", { ...common }, /* @__PURE__ */ import_react2.default.createElement("circle", { cx: "10.8", cy: "10.8", r: "5.6" }), /* @__PURE__ */ import_react2.default.createElement("path", { d: "M15 15l4.3 4.3M8.4 10.8h4.8M10.8 8.4v4.8" }));
-    if (name === "motion") return /* @__PURE__ */ import_react2.default.createElement("svg", { ...common }, /* @__PURE__ */ import_react2.default.createElement("path", { d: "M4 8.5h11.5a2.5 2.5 0 1 0-2.3-3.5" }), /* @__PURE__ */ import_react2.default.createElement("path", { d: "M4 12.5h15a2.2 2.2 0 1 1-2 3" }), /* @__PURE__ */ import_react2.default.createElement("path", { d: "M4 16.5h8.5a2 2 0 1 1-1.8 2.8", opacity: ".6" }));
-    if (name === "pulse") return /* @__PURE__ */ import_react2.default.createElement("svg", { ...common }, /* @__PURE__ */ import_react2.default.createElement("path", { d: "M3.5 12h4l2.1-5.2 4 10.4 2.2-5.2h4.7" }));
-    if (name === "network") return /* @__PURE__ */ import_react2.default.createElement("svg", { ...common }, /* @__PURE__ */ import_react2.default.createElement("path", { d: "M5 7.2h14M5 12h14M5 16.8h14", opacity: ".5" }), /* @__PURE__ */ import_react2.default.createElement("circle", { cx: "8.2", cy: "7.2", r: "1.5", fill: "currentColor", stroke: "none" }), /* @__PURE__ */ import_react2.default.createElement("circle", { cx: "15.8", cy: "12", r: "1.5", fill: "currentColor", stroke: "none" }), /* @__PURE__ */ import_react2.default.createElement("circle", { cx: "10", cy: "16.8", r: "1.5", fill: "currentColor", stroke: "none" }));
-    if (name === "update") return /* @__PURE__ */ import_react2.default.createElement("svg", { ...common }, /* @__PURE__ */ import_react2.default.createElement("path", { d: "M19 8.5a7.6 7.6 0 0 0-13.2-2.8L4 7.5" }), /* @__PURE__ */ import_react2.default.createElement("path", { d: "M4 4v3.6h3.6M5 15.5a7.6 7.6 0 0 0 13.2 2.8L20 16.5" }), /* @__PURE__ */ import_react2.default.createElement("path", { d: "M20 20v-3.6h-3.6" }));
-    if (name === "lock") return /* @__PURE__ */ import_react2.default.createElement("svg", { ...common }, /* @__PURE__ */ import_react2.default.createElement("rect", { x: "5", y: "10.2", width: "14", height: "9.6", rx: "2.2" }), /* @__PURE__ */ import_react2.default.createElement("path", { d: "M8.2 10.2V7.7a3.8 3.8 0 0 1 7.6 0v2.5" }), /* @__PURE__ */ import_react2.default.createElement("path", { d: "M12 14.2v2", opacity: ".6" }));
+    if (name === "gauge") return /* @__PURE__ */ import_react3.default.createElement("svg", { ...common }, /* @__PURE__ */ import_react3.default.createElement("path", { d: "M4.2 17a8.8 8.8 0 1 1 15.6 0" }), /* @__PURE__ */ import_react3.default.createElement("path", { d: "M12 14l3.7-4.7" }), /* @__PURE__ */ import_react3.default.createElement("circle", { cx: "12", cy: "14", r: "1.45", fill: "currentColor", stroke: "none" }), /* @__PURE__ */ import_react3.default.createElement("path", { d: "M5.8 19.3h12.4", opacity: ".45" }));
+    if (name === "fold") return /* @__PURE__ */ import_react3.default.createElement("svg", { ...common }, /* @__PURE__ */ import_react3.default.createElement("path", { d: "M6.5 8.2L12 13.2l5.5-5" }), /* @__PURE__ */ import_react3.default.createElement("path", { d: "M6.5 13.5L12 18.5l5.5-5" }), /* @__PURE__ */ import_react3.default.createElement("path", { d: "M5 4.5h14", opacity: ".45" }));
+    if (name === "history") return /* @__PURE__ */ import_react3.default.createElement("svg", { ...common }, /* @__PURE__ */ import_react3.default.createElement("path", { d: "M5 6.5h14M5 11.5h14M5 16.5h8", opacity: ".65" }), /* @__PURE__ */ import_react3.default.createElement("path", { d: "M17 14.5v5M14.5 17h5" }));
+    if (name === "zoom") return /* @__PURE__ */ import_react3.default.createElement("svg", { ...common }, /* @__PURE__ */ import_react3.default.createElement("circle", { cx: "10.8", cy: "10.8", r: "5.6" }), /* @__PURE__ */ import_react3.default.createElement("path", { d: "M15 15l4.3 4.3M8.4 10.8h4.8M10.8 8.4v4.8" }));
+    if (name === "motion") return /* @__PURE__ */ import_react3.default.createElement("svg", { ...common }, /* @__PURE__ */ import_react3.default.createElement("path", { d: "M4 8.5h11.5a2.5 2.5 0 1 0-2.3-3.5" }), /* @__PURE__ */ import_react3.default.createElement("path", { d: "M4 12.5h15a2.2 2.2 0 1 1-2 3" }), /* @__PURE__ */ import_react3.default.createElement("path", { d: "M4 16.5h8.5a2 2 0 1 1-1.8 2.8", opacity: ".6" }));
+    if (name === "pulse") return /* @__PURE__ */ import_react3.default.createElement("svg", { ...common }, /* @__PURE__ */ import_react3.default.createElement("path", { d: "M3.5 12h4l2.1-5.2 4 10.4 2.2-5.2h4.7" }));
+    if (name === "network") return /* @__PURE__ */ import_react3.default.createElement("svg", { ...common }, /* @__PURE__ */ import_react3.default.createElement("path", { d: "M5 7.2h14M5 12h14M5 16.8h14", opacity: ".5" }), /* @__PURE__ */ import_react3.default.createElement("circle", { cx: "8.2", cy: "7.2", r: "1.5", fill: "currentColor", stroke: "none" }), /* @__PURE__ */ import_react3.default.createElement("circle", { cx: "15.8", cy: "12", r: "1.5", fill: "currentColor", stroke: "none" }), /* @__PURE__ */ import_react3.default.createElement("circle", { cx: "10", cy: "16.8", r: "1.5", fill: "currentColor", stroke: "none" }));
+    if (name === "update") return /* @__PURE__ */ import_react3.default.createElement("svg", { ...common }, /* @__PURE__ */ import_react3.default.createElement("path", { d: "M19 8.5a7.6 7.6 0 0 0-13.2-2.8L4 7.5" }), /* @__PURE__ */ import_react3.default.createElement("path", { d: "M4 4v3.6h3.6M5 15.5a7.6 7.6 0 0 0 13.2 2.8L20 16.5" }), /* @__PURE__ */ import_react3.default.createElement("path", { d: "M20 20v-3.6h-3.6" }));
+    if (name === "lock") return /* @__PURE__ */ import_react3.default.createElement("svg", { ...common }, /* @__PURE__ */ import_react3.default.createElement("rect", { x: "5", y: "10.2", width: "14", height: "9.6", rx: "2.2" }), /* @__PURE__ */ import_react3.default.createElement("path", { d: "M8.2 10.2V7.7a3.8 3.8 0 0 1 7.6 0v2.5" }), /* @__PURE__ */ import_react3.default.createElement("path", { d: "M12 14.2v2", opacity: ".6" }));
     return null;
   }
   function StatusSwitch({ checked, onChange, label, disabled = false }) {
-    return /* @__PURE__ */ import_react2.default.createElement(
+    return /* @__PURE__ */ import_react3.default.createElement(
       "button",
       {
         type: "button",
@@ -1905,14 +2258,14 @@ ${JSON.stringify(canonical(query))}`, rpcId };
         disabled,
         onClick: () => onChange(!checked)
       },
-      /* @__PURE__ */ import_react2.default.createElement("span", { "aria-hidden": "true" })
+      /* @__PURE__ */ import_react3.default.createElement("span", { "aria-hidden": "true" })
     );
   }
   function Row({ labelId, label, desc, control }) {
-    return /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-row" }, /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-row-copy" }, /* @__PURE__ */ import_react2.default.createElement("span", { className: "dso-row-label", id: labelId }, label), /* @__PURE__ */ import_react2.default.createElement("p", { className: "dso-row-desc" }, desc)), /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-row-control" }, control));
+    return /* @__PURE__ */ import_react3.default.createElement("div", { className: "dso-row" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "dso-row-copy" }, /* @__PURE__ */ import_react3.default.createElement("span", { className: "dso-row-label", id: labelId }, label), /* @__PURE__ */ import_react3.default.createElement("p", { className: "dso-row-desc" }, desc)), /* @__PURE__ */ import_react3.default.createElement("div", { className: "dso-row-control" }, control));
   }
   function Card({ icon, title, subtitle, children }) {
-    return /* @__PURE__ */ import_react2.default.createElement("section", { className: "dso-card" }, /* @__PURE__ */ import_react2.default.createElement("header", { className: "dso-card-head" }, /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-card-icon" }, /* @__PURE__ */ import_react2.default.createElement(Icon, { name: icon })), /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-card-titles" }, /* @__PURE__ */ import_react2.default.createElement("h3", { className: "dso-card-title" }, title), /* @__PURE__ */ import_react2.default.createElement("p", { className: "dso-card-subtitle" }, subtitle))), /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-card-body" }, children));
+    return /* @__PURE__ */ import_react3.default.createElement("section", { className: "dso-card" }, /* @__PURE__ */ import_react3.default.createElement("header", { className: "dso-card-head" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "dso-card-icon" }, /* @__PURE__ */ import_react3.default.createElement(Icon, { name: icon })), /* @__PURE__ */ import_react3.default.createElement("div", { className: "dso-card-titles" }, /* @__PURE__ */ import_react3.default.createElement("h3", { className: "dso-card-title" }, title), /* @__PURE__ */ import_react3.default.createElement("p", { className: "dso-card-subtitle" }, subtitle))), /* @__PURE__ */ import_react3.default.createElement("div", { className: "dso-card-body" }, children));
   }
   function formatUpdateTime(value, t) {
     if (!Number.isFinite(value)) return "—";
@@ -1951,31 +2304,31 @@ ${JSON.stringify(canonical(query))}`, rpcId };
     return { status, current, latest, statusText, statusDesc, errorText };
   }
   function UpdateCard({ t, updateStore, settings }) {
-    const { remote, pending, error: localError } = (0, import_react2.useSyncExternalStore)(
+    const { remote, pending, error: localError } = (0, import_react3.useSyncExternalStore)(
       updateStore.subscribe,
       updateStore.getSnapshot,
       updateStore.getSnapshot
     );
-    const state = (0, import_react2.useSyncExternalStore)(settings.subscribe, settings.getSnapshot, settings.getSnapshot);
+    const state = (0, import_react3.useSyncExternalStore)(settings.subscribe, settings.getSnapshot, settings.getSnapshot);
     const { status, current, latest, statusText, statusDesc, errorText } = updateView(remote, pending, localError, t);
     const interval = remote?.intervalMinutes ?? 360;
     const options = remote?.intervalOptions ?? [30, 60, 180, 360, 720, 1440];
     const busyNow = pending || remote?.busy;
-    return /* @__PURE__ */ import_react2.default.createElement(Card, { icon: "update", title: t("update.title"), subtitle: t("update.subtitle") }, /* @__PURE__ */ import_react2.default.createElement(
+    return /* @__PURE__ */ import_react3.default.createElement(Card, { icon: "update", title: t("update.title"), subtitle: t("update.subtitle") }, /* @__PURE__ */ import_react3.default.createElement(
       Row,
       {
         labelId: "dso-sidebar-update-label",
         label: t("sidebar.visibilityLabel"),
         desc: t("sidebar.visibilityDesc"),
-        control: /* @__PURE__ */ import_react2.default.createElement(StatusSwitch, { checked: state.sidebarUpdate, onChange: (value) => settings.update({ sidebarUpdate: value }), label: t("sidebar.visibilityLabel") })
+        control: /* @__PURE__ */ import_react3.default.createElement(StatusSwitch, { checked: state.sidebarUpdate, onChange: (value) => settings.update({ sidebarUpdate: value }), label: t("sidebar.visibilityLabel") })
       }
-    ), /* @__PURE__ */ import_react2.default.createElement(
+    ), /* @__PURE__ */ import_react3.default.createElement(
       Row,
       {
         labelId: "dso-auto-update-label",
         label: t("update.autoLabel"),
         desc: t("update.autoDesc"),
-        control: /* @__PURE__ */ import_react2.default.createElement(
+        control: /* @__PURE__ */ import_react3.default.createElement(
           StatusSwitch,
           {
             checked: remote?.autoUpdate ?? true,
@@ -1987,13 +2340,13 @@ ${JSON.stringify(canonical(query))}`, rpcId };
           }
         )
       }
-    ), /* @__PURE__ */ import_react2.default.createElement(
+    ), /* @__PURE__ */ import_react3.default.createElement(
       Row,
       {
         labelId: "dso-update-interval-label",
         label: t("update.intervalLabel"),
         desc: t("update.intervalDesc"),
-        control: /* @__PURE__ */ import_react2.default.createElement(
+        control: /* @__PURE__ */ import_react3.default.createElement(
           "select",
           {
             className: "dso-update-select",
@@ -2004,10 +2357,10 @@ ${JSON.stringify(canonical(query))}`, rpcId };
               void updateStore.setIntervalMinutes(Number(event.target.value));
             }
           },
-          options.map((minutes) => /* @__PURE__ */ import_react2.default.createElement("option", { key: minutes, value: minutes }, t("update.every").replace("{n}", String(minutes))))
+          options.map((minutes) => /* @__PURE__ */ import_react3.default.createElement("option", { key: minutes, value: minutes }, t("update.every").replace("{n}", String(minutes))))
         )
       }
-    ), /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-update-panel", "aria-live": "polite" }, /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-update-line" }, /* @__PURE__ */ import_react2.default.createElement("span", { className: "dso-update-current" }, t("update.current").replace("{version}", current)), /* @__PURE__ */ import_react2.default.createElement("span", { className: `dso-update-state is-${status}` }, statusText)), statusDesc && /* @__PURE__ */ import_react2.default.createElement("p", { className: "dso-update-desc" }, statusDesc), errorText && /* @__PURE__ */ import_react2.default.createElement("p", { className: "dso-update-error" }, errorText), /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-update-actions" }, /* @__PURE__ */ import_react2.default.createElement(
+    ), /* @__PURE__ */ import_react3.default.createElement("div", { className: "dso-update-panel", "aria-live": "polite" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "dso-update-line" }, /* @__PURE__ */ import_react3.default.createElement("span", { className: "dso-update-current" }, t("update.current").replace("{version}", current)), /* @__PURE__ */ import_react3.default.createElement("span", { className: `dso-update-state is-${status}` }, statusText)), statusDesc && /* @__PURE__ */ import_react3.default.createElement("p", { className: "dso-update-desc" }, statusDesc), errorText && /* @__PURE__ */ import_react3.default.createElement("p", { className: "dso-update-error" }, errorText), /* @__PURE__ */ import_react3.default.createElement("div", { className: "dso-update-actions" }, /* @__PURE__ */ import_react3.default.createElement(
       "button",
       {
         type: "button",
@@ -2018,7 +2371,7 @@ ${JSON.stringify(canonical(query))}`, rpcId };
         }
       },
       busyNow ? t("update.checking") : t("update.checkNow")
-    ), /* @__PURE__ */ import_react2.default.createElement("span", { className: "dso-update-time" }, remote?.autoUpdate && Number.isFinite(remote?.nextCheckAt) ? t("update.next").replace("{time}", formatUpdateTime(remote.nextCheckAt, t)) : t("update.autoOff"))), Number.isFinite(remote?.checkedAt) && /* @__PURE__ */ import_react2.default.createElement("p", { className: "dso-update-meta" }, t("update.lastCheck").replace("{time}", formatUpdateTime(remote.checkedAt, t)), " · ", /* @__PURE__ */ import_react2.default.createElement("a", { href: remote.repoUrl, target: "_blank", rel: "noreferrer" }, "GitHub"))));
+    ), /* @__PURE__ */ import_react3.default.createElement("span", { className: "dso-update-time" }, remote?.autoUpdate && Number.isFinite(remote?.nextCheckAt) ? t("update.next").replace("{time}", formatUpdateTime(remote.nextCheckAt, t)) : t("update.autoOff"))), Number.isFinite(remote?.checkedAt) && /* @__PURE__ */ import_react3.default.createElement("p", { className: "dso-update-meta" }, t("update.lastCheck").replace("{time}", formatUpdateTime(remote.checkedAt, t)), " · ", /* @__PURE__ */ import_react3.default.createElement("a", { href: remote.repoUrl, target: "_blank", rel: "noreferrer" }, "GitHub"))));
   }
   function sidebarUpdateSummary(remote, pending, localError, t) {
     if (localError || remote?.status === "error") return t("sidebar.failed");
@@ -2043,23 +2396,23 @@ ${JSON.stringify(canonical(query))}`, rpcId };
     }
   }
   function SidebarUpdateEntry({ wide, t, updateStore, settings }) {
-    const { remote, pending, error: localError } = (0, import_react2.useSyncExternalStore)(
+    const { remote, pending, error: localError } = (0, import_react3.useSyncExternalStore)(
       updateStore.subscribe,
       updateStore.getSnapshot,
       updateStore.getSnapshot
     );
-    const state = (0, import_react2.useSyncExternalStore)(settings.subscribe, settings.getSnapshot, settings.getSnapshot);
-    const [open, setOpen] = (0, import_react2.useState)(false);
-    const triggerRef = (0, import_react2.useRef)(null);
+    const state = (0, import_react3.useSyncExternalStore)(settings.subscribe, settings.getSnapshot, settings.getSnapshot);
+    const [open, setOpen] = (0, import_react3.useState)(false);
+    const triggerRef = (0, import_react3.useRef)(null);
     const summary = sidebarUpdateSummary(remote, pending, localError, t);
     const busyNow = pending || remote?.busy;
     const { status, current, latest, statusText, statusDesc, errorText } = updateView(remote, pending, localError, t);
     const logicalStatus = pending ? "checking" : localError ? "error" : status;
     const tone = logicalStatus === "error" || logicalStatus === "restart-required" ? "warn" : logicalStatus === "available" || logicalStatus === "updated" ? "accent" : logicalStatus === "checking" || logicalStatus === "installing" ? "busy" : logicalStatus === "up-to-date" ? "ok" : "idle";
-    (0, import_react2.useEffect)(() => {
+    (0, import_react3.useEffect)(() => {
       if (!state.sidebarUpdate) setOpen(false);
     }, [state.sidebarUpdate]);
-    (0, import_react2.useEffect)(() => {
+    (0, import_react3.useEffect)(() => {
       if (!open) return void 0;
       const onKeyDown = (event) => {
         if (event.key !== "Escape") return;
@@ -2073,7 +2426,7 @@ ${JSON.stringify(canonical(query))}`, rpcId };
     const interval = remote?.intervalMinutes ?? 360;
     const options = remote?.intervalOptions ?? [30, 60, 180, 360, 720, 1440];
     const ariaLabel = `${t("sidebar.title")}：${summary}`;
-    return /* @__PURE__ */ import_react2.default.createElement("div", { className: `dso-side-update${wide ? "" : " is-rail"}` }, /* @__PURE__ */ import_react2.default.createElement(
+    return /* @__PURE__ */ import_react3.default.createElement("div", { className: `dso-side-update${wide ? "" : " is-rail"}` }, /* @__PURE__ */ import_react3.default.createElement(
       "button",
       {
         ref: triggerRef,
@@ -2085,9 +2438,9 @@ ${JSON.stringify(canonical(query))}`, rpcId };
         title: wide ? summary : ariaLabel,
         onClick: () => setOpen((value) => !value)
       },
-      /* @__PURE__ */ import_react2.default.createElement("span", { className: `dso-side-update-icon is-${tone}`, "aria-hidden": "true" }, /* @__PURE__ */ import_react2.default.createElement(Icon, { name: "update" }), /* @__PURE__ */ import_react2.default.createElement("span", { className: `dso-side-update-dot is-${tone}` })),
-      wide && /* @__PURE__ */ import_react2.default.createElement(import_react2.default.Fragment, null, /* @__PURE__ */ import_react2.default.createElement("span", { className: "dso-side-update-copy" }, /* @__PURE__ */ import_react2.default.createElement("span", { className: "dso-side-update-label" }, t("sidebar.title")), /* @__PURE__ */ import_react2.default.createElement("span", { className: "dso-side-update-summary" }, summary)), remote?.updateAvailable && latest && /* @__PURE__ */ import_react2.default.createElement("span", { className: "dso-side-update-badge" }, latest))
-    ), open && /* @__PURE__ */ import_react2.default.createElement(import_react2.default.Fragment, null, /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-side-update-scrim", "aria-hidden": "true", onClick: () => setOpen(false) }), /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-side-update-pop", role: "dialog", "aria-modal": "false", "aria-label": t("sidebar.dialogTitle") }, /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-side-update-pop-head" }, /* @__PURE__ */ import_react2.default.createElement("span", { className: "dso-side-update-pop-title" }, t("sidebar.dialogTitle")), /* @__PURE__ */ import_react2.default.createElement(
+      /* @__PURE__ */ import_react3.default.createElement("span", { className: `dso-side-update-icon is-${tone}`, "aria-hidden": "true" }, /* @__PURE__ */ import_react3.default.createElement(Icon, { name: "update" }), /* @__PURE__ */ import_react3.default.createElement("span", { className: `dso-side-update-dot is-${tone}` })),
+      wide && /* @__PURE__ */ import_react3.default.createElement(import_react3.default.Fragment, null, /* @__PURE__ */ import_react3.default.createElement("span", { className: "dso-side-update-copy" }, /* @__PURE__ */ import_react3.default.createElement("span", { className: "dso-side-update-label" }, t("sidebar.title")), /* @__PURE__ */ import_react3.default.createElement("span", { className: "dso-side-update-summary" }, summary)), remote?.updateAvailable && latest && /* @__PURE__ */ import_react3.default.createElement("span", { className: "dso-side-update-badge" }, latest))
+    ), open && /* @__PURE__ */ import_react3.default.createElement(import_react3.default.Fragment, null, /* @__PURE__ */ import_react3.default.createElement("div", { className: "dso-side-update-scrim", "aria-hidden": "true", onClick: () => setOpen(false) }), /* @__PURE__ */ import_react3.default.createElement("div", { className: "dso-side-update-pop", role: "dialog", "aria-modal": "false", "aria-label": t("sidebar.dialogTitle") }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "dso-side-update-pop-head" }, /* @__PURE__ */ import_react3.default.createElement("span", { className: "dso-side-update-pop-title" }, t("sidebar.dialogTitle")), /* @__PURE__ */ import_react3.default.createElement(
       "button",
       {
         type: "button",
@@ -2099,7 +2452,7 @@ ${JSON.stringify(canonical(query))}`, rpcId };
         }
       },
       "×"
-    )), /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-update-line" }, /* @__PURE__ */ import_react2.default.createElement("span", { className: "dso-update-current" }, t("update.current").replace("{version}", current)), /* @__PURE__ */ import_react2.default.createElement("span", { className: `dso-update-state is-${status}` }, statusText)), statusDesc && /* @__PURE__ */ import_react2.default.createElement("p", { className: "dso-update-desc" }, statusDesc), errorText && /* @__PURE__ */ import_react2.default.createElement("p", { className: "dso-update-error" }, errorText), /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-side-update-pref" }, /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-side-update-pref-row" }, /* @__PURE__ */ import_react2.default.createElement("span", null, t("update.autoLabel")), /* @__PURE__ */ import_react2.default.createElement(
+    )), /* @__PURE__ */ import_react3.default.createElement("div", { className: "dso-update-line" }, /* @__PURE__ */ import_react3.default.createElement("span", { className: "dso-update-current" }, t("update.current").replace("{version}", current)), /* @__PURE__ */ import_react3.default.createElement("span", { className: `dso-update-state is-${status}` }, statusText)), statusDesc && /* @__PURE__ */ import_react3.default.createElement("p", { className: "dso-update-desc" }, statusDesc), errorText && /* @__PURE__ */ import_react3.default.createElement("p", { className: "dso-update-error" }, errorText), /* @__PURE__ */ import_react3.default.createElement("div", { className: "dso-side-update-pref" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "dso-side-update-pref-row" }, /* @__PURE__ */ import_react3.default.createElement("span", null, t("update.autoLabel")), /* @__PURE__ */ import_react3.default.createElement(
       StatusSwitch,
       {
         checked: remote?.autoUpdate ?? true,
@@ -2109,7 +2462,7 @@ ${JSON.stringify(canonical(query))}`, rpcId };
         },
         label: t("update.autoLabel")
       }
-    )), /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-side-update-pref-row" }, /* @__PURE__ */ import_react2.default.createElement("label", { htmlFor: "dso-side-update-interval" }, t("update.intervalLabel")), /* @__PURE__ */ import_react2.default.createElement(
+    )), /* @__PURE__ */ import_react3.default.createElement("div", { className: "dso-side-update-pref-row" }, /* @__PURE__ */ import_react3.default.createElement("label", { htmlFor: "dso-side-update-interval" }, t("update.intervalLabel")), /* @__PURE__ */ import_react3.default.createElement(
       "select",
       {
         id: "dso-side-update-interval",
@@ -2120,8 +2473,8 @@ ${JSON.stringify(canonical(query))}`, rpcId };
           void updateStore.setIntervalMinutes(Number(event.target.value));
         }
       },
-      options.map((minutes) => /* @__PURE__ */ import_react2.default.createElement("option", { key: minutes, value: minutes }, t("update.every").replace("{n}", String(minutes))))
-    ))), /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-update-actions" }, /* @__PURE__ */ import_react2.default.createElement(
+      options.map((minutes) => /* @__PURE__ */ import_react3.default.createElement("option", { key: minutes, value: minutes }, t("update.every").replace("{n}", String(minutes))))
+    ))), /* @__PURE__ */ import_react3.default.createElement("div", { className: "dso-update-actions" }, /* @__PURE__ */ import_react3.default.createElement(
       "button",
       {
         type: "button",
@@ -2132,12 +2485,12 @@ ${JSON.stringify(canonical(query))}`, rpcId };
         }
       },
       busyNow ? t("update.checking") : t("update.checkNow")
-    ), remote?.autoUpdate && Number.isFinite(remote?.nextCheckAt) && /* @__PURE__ */ import_react2.default.createElement("span", { className: "dso-update-time" }, t("update.next").replace("{time}", formatUpdateTime(remote.nextCheckAt, t)))), Number.isFinite(remote?.checkedAt) && /* @__PURE__ */ import_react2.default.createElement("p", { className: "dso-update-meta" }, t("update.lastCheck").replace("{time}", formatUpdateTime(remote.checkedAt, t)), " · ", /* @__PURE__ */ import_react2.default.createElement("a", { href: remote.repoUrl, target: "_blank", rel: "noreferrer" }, "GitHub")))));
+    ), remote?.autoUpdate && Number.isFinite(remote?.nextCheckAt) && /* @__PURE__ */ import_react3.default.createElement("span", { className: "dso-update-time" }, t("update.next").replace("{time}", formatUpdateTime(remote.nextCheckAt, t)))), Number.isFinite(remote?.checkedAt) && /* @__PURE__ */ import_react3.default.createElement("p", { className: "dso-update-meta" }, t("update.lastCheck").replace("{time}", formatUpdateTime(remote.checkedAt, t)), " · ", /* @__PURE__ */ import_react3.default.createElement("a", { href: remote.repoUrl, target: "_blank", rel: "noreferrer" }, "GitHub")))));
   }
   function SettingsSection({ settings, monitor, t, updateStore }) {
-    const state = (0, import_react2.useSyncExternalStore)(settings.subscribe, settings.getSnapshot, settings.getSnapshot);
-    const snap = (0, import_react2.useSyncExternalStore)(monitor.subscribe, monitor.getSnapshot, monitor.getSnapshot);
-    const [exportError, setExportError] = (0, import_react2.useState)(null);
+    const state = (0, import_react3.useSyncExternalStore)(settings.subscribe, settings.getSnapshot, settings.getSnapshot);
+    const snap = (0, import_react3.useSyncExternalStore)(monitor.subscribe, monitor.getSnapshot, monitor.getSnapshot);
+    const [exportError, setExportError] = (0, import_react3.useState)(null);
     const percent = Math.round(state.zoom * 100);
     const live = state.diagnostics && snap.running;
     const update = (patch) => settings.update(patch);
@@ -2165,6 +2518,8 @@ ${JSON.stringify(canonical(query))}`, rpcId };
     const incidentText = !snap.eventTimingSupported ? t("diag.eventUnsupported") : interactions.count > 0 ? t("diag.eventValue").replace("{p95}", String(Math.round(interactions.p95))).replace("{worst}", String(Math.round(interactions.worst))) : t("diag.noSamples");
     const loaf = snap.longAnimationFrames ?? { count: 0, durationMs: 0, blockingMs: 0 };
     const loafText = !snap.loafSupported ? t("diag.loafUnsupported") : loaf.count > 0 ? t("diag.loafValue").replace("{count}", String(loaf.count)).replace("{duration}", String(Math.round(loaf.durationMs))).replace("{blocking}", String(Math.round(loaf.blockingMs))) : t("diag.noSamples");
+    const selfCost = snap.selfCost ?? { samples: 0 };
+    const selfCostText = selfCost.samples > 0 ? t("diag.selfCostValue").replace("{count}", String(selfCost.samples)).replace("{total}", String(selfCost.totalMs)).replace("{p95}", String(selfCost.p95Ms)).replace("{worst}", String(selfCost.worstMs)).replace("{share}", String(selfCost.sharePercent)) : t("diag.noSamples");
     const exportReport = () => {
       try {
         const report = monitor.getReport({ version: VERSION });
@@ -2182,15 +2537,23 @@ ${JSON.stringify(canonical(query))}`, rpcId };
         setExportError(String(error?.message ?? error));
       }
     };
-    return /* @__PURE__ */ import_react2.default.createElement("section", { className: "dso-settings", "aria-label": t("section.title") }, /* @__PURE__ */ import_react2.default.createElement("header", { className: "dso-hero" }, /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-mark" }, /* @__PURE__ */ import_react2.default.createElement(Icon, { name: "gauge" })), /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-hero-copy" }, /* @__PURE__ */ import_react2.default.createElement("h2", { className: "dso-hero-title" }, t("section.title"), /* @__PURE__ */ import_react2.default.createElement("span", { className: "dso-version" }, "v", VERSION)), /* @__PURE__ */ import_react2.default.createElement("p", { className: "dso-hero-desc" }, t("section.description")))), /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-meta", "aria-hidden": "true" }, /* @__PURE__ */ import_react2.default.createElement("span", { className: "dso-meta-item" }, /* @__PURE__ */ import_react2.default.createElement("span", { className: "dso-meta-dot" }), t("section.local")), /* @__PURE__ */ import_react2.default.createElement("span", { className: "dso-meta-item" }, t("section.immediate")), /* @__PURE__ */ import_react2.default.createElement("span", { className: "dso-meta-item" }, t("section.private"))), /* @__PURE__ */ import_react2.default.createElement(Card, { icon: "fold", title: t("fold.title"), subtitle: t("fold.subtitle") }, /* @__PURE__ */ import_react2.default.createElement(
+    return /* @__PURE__ */ import_react3.default.createElement("section", { className: "dso-settings", "aria-label": t("section.title") }, /* @__PURE__ */ import_react3.default.createElement("header", { className: "dso-hero" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "dso-mark" }, /* @__PURE__ */ import_react3.default.createElement(Icon, { name: "gauge" })), /* @__PURE__ */ import_react3.default.createElement("div", { className: "dso-hero-copy" }, /* @__PURE__ */ import_react3.default.createElement("h2", { className: "dso-hero-title" }, t("section.title"), /* @__PURE__ */ import_react3.default.createElement("span", { className: "dso-version" }, "v", VERSION)), /* @__PURE__ */ import_react3.default.createElement("p", { className: "dso-hero-desc" }, t("section.description")))), /* @__PURE__ */ import_react3.default.createElement("div", { className: "dso-meta", "aria-hidden": "true" }, /* @__PURE__ */ import_react3.default.createElement("span", { className: "dso-meta-item" }, /* @__PURE__ */ import_react3.default.createElement("span", { className: "dso-meta-dot" }), t("section.local")), /* @__PURE__ */ import_react3.default.createElement("span", { className: "dso-meta-item" }, t("section.immediate")), /* @__PURE__ */ import_react3.default.createElement("span", { className: "dso-meta-item" }, t("section.private"))), /* @__PURE__ */ import_react3.default.createElement(Card, { icon: "fold", title: t("fold.title"), subtitle: t("fold.subtitle") }, /* @__PURE__ */ import_react3.default.createElement(
       Row,
       {
         labelId: "dso-fold-label",
         label: t("fold.label"),
         desc: t("fold.desc"),
-        control: /* @__PURE__ */ import_react2.default.createElement(StatusSwitch, { checked: state.foldFix, onChange: (value) => update({ foldFix: value }), label: t("fold.label") })
+        control: /* @__PURE__ */ import_react3.default.createElement(StatusSwitch, { checked: state.foldFix, onChange: (value) => update({ foldFix: value }), label: t("fold.label") })
       }
-    )), /* @__PURE__ */ import_react2.default.createElement(Card, { icon: "zoom", title: t("zoom.title"), subtitle: t("zoom.subtitle") }, /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-zoom-row" }, /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-stepper", role: "group", "aria-label": t("zoom.controls") }, /* @__PURE__ */ import_react2.default.createElement(
+    )), /* @__PURE__ */ import_react3.default.createElement(Card, { icon: "history", title: t("lazy.title"), subtitle: t("lazy.subtitle") }, /* @__PURE__ */ import_react3.default.createElement(
+      Row,
+      {
+        labelId: "dso-lazy-label",
+        label: t("lazy.label"),
+        desc: t("lazy.desc"),
+        control: /* @__PURE__ */ import_react3.default.createElement(StatusSwitch, { checked: state.lazyHistory, onChange: (value) => update({ lazyHistory: value }), label: t("lazy.label") })
+      }
+    )), /* @__PURE__ */ import_react3.default.createElement(Card, { icon: "zoom", title: t("zoom.title"), subtitle: t("zoom.subtitle") }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "dso-zoom-row" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "dso-stepper", role: "group", "aria-label": t("zoom.controls") }, /* @__PURE__ */ import_react3.default.createElement(
       "button",
       {
         type: "button",
@@ -2201,7 +2564,7 @@ ${JSON.stringify(canonical(query))}`, rpcId };
         onClick: () => update({ zoom: zoomBy(state.zoom, -1) })
       },
       "−"
-    ), /* @__PURE__ */ import_react2.default.createElement(
+    ), /* @__PURE__ */ import_react3.default.createElement(
       "button",
       {
         type: "button",
@@ -2212,7 +2575,7 @@ ${JSON.stringify(canonical(query))}`, rpcId };
       },
       percent,
       "%"
-    ), /* @__PURE__ */ import_react2.default.createElement(
+    ), /* @__PURE__ */ import_react3.default.createElement(
       "button",
       {
         type: "button",
@@ -2223,7 +2586,7 @@ ${JSON.stringify(canonical(query))}`, rpcId };
         onClick: () => update({ zoom: zoomBy(state.zoom, 1) })
       },
       "+"
-    )), /* @__PURE__ */ import_react2.default.createElement("span", { className: "dso-zoom-caption" }, t("zoom.caption"))), /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-range-wrap" }, /* @__PURE__ */ import_react2.default.createElement(
+    )), /* @__PURE__ */ import_react3.default.createElement("span", { className: "dso-zoom-caption" }, t("zoom.caption"))), /* @__PURE__ */ import_react3.default.createElement("div", { className: "dso-range-wrap" }, /* @__PURE__ */ import_react3.default.createElement(
       "input",
       {
         className: "dso-range",
@@ -2236,39 +2599,39 @@ ${JSON.stringify(canonical(query))}`, rpcId };
         "aria-label": t("zoom.controls"),
         style: { "--dso-fill": rangeFill }
       }
-    ), /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-range-scale", "aria-hidden": "true" }, /* @__PURE__ */ import_react2.default.createElement("span", null, "80%"), /* @__PURE__ */ import_react2.default.createElement("span", null, "100%"), /* @__PURE__ */ import_react2.default.createElement("span", null, "120%"), /* @__PURE__ */ import_react2.default.createElement("span", null, "140%"), /* @__PURE__ */ import_react2.default.createElement("span", null, "160%"))), /* @__PURE__ */ import_react2.default.createElement(
+    ), /* @__PURE__ */ import_react3.default.createElement("div", { className: "dso-range-scale", "aria-hidden": "true" }, /* @__PURE__ */ import_react3.default.createElement("span", null, "80%"), /* @__PURE__ */ import_react3.default.createElement("span", null, "100%"), /* @__PURE__ */ import_react3.default.createElement("span", null, "120%"), /* @__PURE__ */ import_react3.default.createElement("span", null, "140%"), /* @__PURE__ */ import_react3.default.createElement("span", null, "160%"))), /* @__PURE__ */ import_react3.default.createElement(
       Row,
       {
         labelId: "dso-smooth-label",
         label: t("zoom.smoothLabel"),
         desc: t("zoom.smoothDesc"),
-        control: /* @__PURE__ */ import_react2.default.createElement(StatusSwitch, { checked: state.smoothZoom, onChange: (value) => update({ smoothZoom: value }), label: t("zoom.smoothLabel") })
+        control: /* @__PURE__ */ import_react3.default.createElement(StatusSwitch, { checked: state.smoothZoom, onChange: (value) => update({ smoothZoom: value }), label: t("zoom.smoothLabel") })
       }
-    )), /* @__PURE__ */ import_react2.default.createElement(Card, { icon: "motion", title: t("motion.title"), subtitle: t("motion.subtitle") }, /* @__PURE__ */ import_react2.default.createElement(
+    )), /* @__PURE__ */ import_react3.default.createElement(Card, { icon: "motion", title: t("motion.title"), subtitle: t("motion.subtitle") }, /* @__PURE__ */ import_react3.default.createElement(
       Row,
       {
         labelId: "dso-motion-label",
         label: t("motion.label"),
         desc: t("motion.desc"),
-        control: /* @__PURE__ */ import_react2.default.createElement(StatusSwitch, { checked: state.reduceMotion, onChange: (value) => update({ reduceMotion: value }), label: t("motion.label") })
+        control: /* @__PURE__ */ import_react3.default.createElement(StatusSwitch, { checked: state.reduceMotion, onChange: (value) => update({ reduceMotion: value }), label: t("motion.label") })
       }
-    )), /* @__PURE__ */ import_react2.default.createElement(Card, { icon: "network", title: t("rpc.title"), subtitle: t("rpc.subtitle") }, /* @__PURE__ */ import_react2.default.createElement(
+    )), /* @__PURE__ */ import_react3.default.createElement(Card, { icon: "network", title: t("rpc.title"), subtitle: t("rpc.subtitle") }, /* @__PURE__ */ import_react3.default.createElement(
       Row,
       {
         labelId: "dso-rpc-label",
         label: t("rpc.label"),
         desc: t("rpc.desc"),
-        control: /* @__PURE__ */ import_react2.default.createElement(StatusSwitch, { checked: state.rpcShare, onChange: (value) => update({ rpcShare: value }), label: t("rpc.label") })
+        control: /* @__PURE__ */ import_react3.default.createElement(StatusSwitch, { checked: state.rpcShare, onChange: (value) => update({ rpcShare: value }), label: t("rpc.label") })
       }
-    )), /* @__PURE__ */ import_react2.default.createElement(Card, { icon: "pulse", title: t("diag.title"), subtitle: t("diag.subtitle") }, /* @__PURE__ */ import_react2.default.createElement(
+    )), /* @__PURE__ */ import_react3.default.createElement(Card, { icon: "pulse", title: t("diag.title"), subtitle: t("diag.subtitle") }, /* @__PURE__ */ import_react3.default.createElement(
       Row,
       {
         labelId: "dso-diag-label",
         label: t("diag.label"),
         desc: t("diag.desc"),
-        control: /* @__PURE__ */ import_react2.default.createElement(StatusSwitch, { checked: state.diagnostics, onChange: (value) => update({ diagnostics: value }), label: t("diag.label") })
+        control: /* @__PURE__ */ import_react3.default.createElement(StatusSwitch, { checked: state.diagnostics, onChange: (value) => update({ diagnostics: value }), label: t("diag.label") })
       }
-    ), state.diagnostics && /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-diag" }, /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-diag-head" }, /* @__PURE__ */ import_react2.default.createElement("span", { className: `dso-live${live ? "" : " is-idle"}`, "aria-hidden": "true" }), live ? t("diag.live") : t("diag.idle")), /* @__PURE__ */ import_react2.default.createElement("dl", { className: "dso-stats" }, /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-stat" }, /* @__PURE__ */ import_react2.default.createElement("dt", null, t("diag.fps")), /* @__PURE__ */ import_react2.default.createElement("dd", null, speed)), /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-stat" }, /* @__PURE__ */ import_react2.default.createElement("dt", null, t("diag.p95")), /* @__PURE__ */ import_react2.default.createElement("dd", null, p95)), /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-stat" }, /* @__PURE__ */ import_react2.default.createElement("dt", null, t("diag.worst")), /* @__PURE__ */ import_react2.default.createElement("dd", null, worst)), /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-stat" }, /* @__PURE__ */ import_react2.default.createElement("dt", null, t("diag.longTasks")), /* @__PURE__ */ import_react2.default.createElement("dd", null, long)), /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-stat" }, /* @__PURE__ */ import_react2.default.createElement("dt", null, t("diag.longMs")), /* @__PURE__ */ import_react2.default.createElement("dd", null, longMs)), /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-stat" }, /* @__PURE__ */ import_react2.default.createElement("dt", null, t("diag.heap")), /* @__PURE__ */ import_react2.default.createElement("dd", null, heap))), /* @__PURE__ */ import_react2.default.createElement("p", { className: "dso-diag-note" }, t("diag.nodes"), " ", nodes, " · ", t("diag.updated"), snap.running && !snap.longTasksSupported ? ` · ${t("diag.longtaskUnsupported")}` : ""), /* @__PURE__ */ import_react2.default.createElement("p", { className: "dso-diag-load" }, /* @__PURE__ */ import_react2.default.createElement("span", null, t("diag.startup")), " · ", t("diag.domReady"), " ", bootMs(startup.domReadyMs), " · ", t("diag.fcp"), " ", bootMs(startup.fcpMs), " · ", t("diag.load"), " ", bootMs(startup.loadMs), " · ", t("diag.resources"), " ", bootResources), /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-diag-scenarios" }, /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-diag-scenarios-title" }, t("diag.scenariosTitle")), /* @__PURE__ */ import_react2.default.createElement("dl", { className: "dso-scenarios" }, /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-scenario" }, /* @__PURE__ */ import_react2.default.createElement("dt", null, t("diag.scene.workspace")), /* @__PURE__ */ import_react2.default.createElement("dd", null, scenarioValue("workspace"))), /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-scenario" }, /* @__PURE__ */ import_react2.default.createElement("dt", null, t("diag.scene.session")), /* @__PURE__ */ import_react2.default.createElement("dd", null, scenarioValue("session"))), /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-scenario" }, /* @__PURE__ */ import_react2.default.createElement("dt", null, t("diag.scene.scroll")), /* @__PURE__ */ import_react2.default.createElement("dd", null, scrollValue)), /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-scenario" }, /* @__PURE__ */ import_react2.default.createElement("dt", null, t("diag.scene.typing")), /* @__PURE__ */ import_react2.default.createElement("dd", null, scenarioValue("typing")))), /* @__PURE__ */ import_react2.default.createElement("p", { className: "dso-diag-observation" }, /* @__PURE__ */ import_react2.default.createElement("span", null, t("diag.eventTiming")), " ", incidentText), /* @__PURE__ */ import_react2.default.createElement("p", { className: "dso-diag-observation" }, /* @__PURE__ */ import_react2.default.createElement("span", null, t("diag.loaf")), " ", loafText), /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-diag-actions" }, /* @__PURE__ */ import_react2.default.createElement("button", { type: "button", className: "dso-update-button", onClick: exportReport }, t("diag.export")), /* @__PURE__ */ import_react2.default.createElement("span", { className: "dso-diag-hint" }, t("diag.exportHint"))), exportError && /* @__PURE__ */ import_react2.default.createElement("p", { className: "dso-update-error" }, t("diag.exportFailed"), ": ", exportError), /* @__PURE__ */ import_react2.default.createElement("p", { className: "dso-diag-note" }, t("diag.privacyNote"))))), updateStore && /* @__PURE__ */ import_react2.default.createElement(UpdateCard, { t, updateStore, settings }), /* @__PURE__ */ import_react2.default.createElement("footer", { className: "dso-footer" }, /* @__PURE__ */ import_react2.default.createElement("span", { className: "dso-footer-note" }, /* @__PURE__ */ import_react2.default.createElement(Icon, { name: "lock" }), t("footer.note")), /* @__PURE__ */ import_react2.default.createElement("button", { type: "button", className: "dso-reset", onClick: () => settings.reset() }, t("footer.reset"))));
+    ), state.diagnostics && /* @__PURE__ */ import_react3.default.createElement("div", { className: "dso-diag" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "dso-diag-head" }, /* @__PURE__ */ import_react3.default.createElement("span", { className: `dso-live${live ? "" : " is-idle"}`, "aria-hidden": "true" }), live ? t("diag.live") : t("diag.idle")), /* @__PURE__ */ import_react3.default.createElement("dl", { className: "dso-stats" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "dso-stat" }, /* @__PURE__ */ import_react3.default.createElement("dt", null, t("diag.fps")), /* @__PURE__ */ import_react3.default.createElement("dd", null, speed)), /* @__PURE__ */ import_react3.default.createElement("div", { className: "dso-stat" }, /* @__PURE__ */ import_react3.default.createElement("dt", null, t("diag.p95")), /* @__PURE__ */ import_react3.default.createElement("dd", null, p95)), /* @__PURE__ */ import_react3.default.createElement("div", { className: "dso-stat" }, /* @__PURE__ */ import_react3.default.createElement("dt", null, t("diag.worst")), /* @__PURE__ */ import_react3.default.createElement("dd", null, worst)), /* @__PURE__ */ import_react3.default.createElement("div", { className: "dso-stat" }, /* @__PURE__ */ import_react3.default.createElement("dt", null, t("diag.longTasks")), /* @__PURE__ */ import_react3.default.createElement("dd", null, long)), /* @__PURE__ */ import_react3.default.createElement("div", { className: "dso-stat" }, /* @__PURE__ */ import_react3.default.createElement("dt", null, t("diag.longMs")), /* @__PURE__ */ import_react3.default.createElement("dd", null, longMs)), /* @__PURE__ */ import_react3.default.createElement("div", { className: "dso-stat" }, /* @__PURE__ */ import_react3.default.createElement("dt", null, t("diag.heap")), /* @__PURE__ */ import_react3.default.createElement("dd", null, heap))), /* @__PURE__ */ import_react3.default.createElement("p", { className: "dso-diag-note" }, t("diag.nodes"), " ", nodes, " · ", t("diag.updated"), snap.running && !snap.longTasksSupported ? ` · ${t("diag.longtaskUnsupported")}` : ""), /* @__PURE__ */ import_react3.default.createElement("p", { className: "dso-diag-load" }, /* @__PURE__ */ import_react3.default.createElement("span", null, t("diag.startup")), " · ", t("diag.domReady"), " ", bootMs(startup.domReadyMs), " · ", t("diag.fcp"), " ", bootMs(startup.fcpMs), " · ", t("diag.load"), " ", bootMs(startup.loadMs), " · ", t("diag.resources"), " ", bootResources), /* @__PURE__ */ import_react3.default.createElement("div", { className: "dso-diag-selfcost" }, /* @__PURE__ */ import_react3.default.createElement("span", { className: "dso-diag-selfcost-title" }, t("diag.selfCost")), /* @__PURE__ */ import_react3.default.createElement("span", { className: "dso-diag-selfcost-value" }, selfCostText)), /* @__PURE__ */ import_react3.default.createElement("p", { className: "dso-diag-note" }, t("diag.selfCostNote")), /* @__PURE__ */ import_react3.default.createElement("div", { className: "dso-diag-scenarios" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "dso-diag-scenarios-title" }, t("diag.scenariosTitle")), /* @__PURE__ */ import_react3.default.createElement("dl", { className: "dso-scenarios" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "dso-scenario" }, /* @__PURE__ */ import_react3.default.createElement("dt", null, t("diag.scene.workspace")), /* @__PURE__ */ import_react3.default.createElement("dd", null, scenarioValue("workspace"))), /* @__PURE__ */ import_react3.default.createElement("div", { className: "dso-scenario" }, /* @__PURE__ */ import_react3.default.createElement("dt", null, t("diag.scene.session")), /* @__PURE__ */ import_react3.default.createElement("dd", null, scenarioValue("session"))), /* @__PURE__ */ import_react3.default.createElement("div", { className: "dso-scenario" }, /* @__PURE__ */ import_react3.default.createElement("dt", null, t("diag.scene.scroll")), /* @__PURE__ */ import_react3.default.createElement("dd", null, scrollValue)), /* @__PURE__ */ import_react3.default.createElement("div", { className: "dso-scenario" }, /* @__PURE__ */ import_react3.default.createElement("dt", null, t("diag.scene.typing")), /* @__PURE__ */ import_react3.default.createElement("dd", null, scenarioValue("typing")))), /* @__PURE__ */ import_react3.default.createElement("p", { className: "dso-diag-observation" }, /* @__PURE__ */ import_react3.default.createElement("span", null, t("diag.eventTiming")), " ", incidentText), /* @__PURE__ */ import_react3.default.createElement("p", { className: "dso-diag-observation" }, /* @__PURE__ */ import_react3.default.createElement("span", null, t("diag.loaf")), " ", loafText), /* @__PURE__ */ import_react3.default.createElement("div", { className: "dso-diag-actions" }, /* @__PURE__ */ import_react3.default.createElement("button", { type: "button", className: "dso-update-button", onClick: exportReport }, t("diag.export")), /* @__PURE__ */ import_react3.default.createElement("span", { className: "dso-diag-hint" }, t("diag.exportHint"))), exportError && /* @__PURE__ */ import_react3.default.createElement("p", { className: "dso-update-error" }, t("diag.exportFailed"), ": ", exportError), /* @__PURE__ */ import_react3.default.createElement("p", { className: "dso-diag-note" }, t("diag.privacyNote"))))), updateStore && /* @__PURE__ */ import_react3.default.createElement(UpdateCard, { t, updateStore, settings }), /* @__PURE__ */ import_react3.default.createElement("footer", { className: "dso-footer" }, /* @__PURE__ */ import_react3.default.createElement("span", { className: "dso-footer-note" }, /* @__PURE__ */ import_react3.default.createElement(Icon, { name: "lock" }), t("footer.note")), /* @__PURE__ */ import_react3.default.createElement("button", { type: "button", className: "dso-reset", onClick: () => settings.reset() }, t("footer.reset"))));
   }
 
   // src/client/index.jsx
@@ -2288,10 +2651,12 @@ ${JSON.stringify(canonical(query))}`, rpcId };
     } catch {
     }
     const settings = createSettingsStore(storage);
-    const monitor = createPerfMonitor({ window: win, document: doc });
+    const ownCost = createOwnCostMeter();
+    const monitor = createPerfMonitor({ window: win, document: doc, ownCost });
     ctx.effect(() => installStyles(doc), "dsh-optimizer: styles");
-    ctx.effect(() => createZoomController({ window: win, document: doc, settings }).start(), "dsh-optimizer: zoom");
-    ctx.effect(() => createFoldFix({ window: win, document: doc, settings }).start(), "dsh-optimizer: fold fix");
+    ctx.effect(() => createZoomController({ window: win, document: doc, settings, ownCost }).start(), "dsh-optimizer: zoom");
+    ctx.effect(() => createFoldFix({ window: win, document: doc, settings, ownCost }).start(), "dsh-optimizer: fold fix");
+    ctx.effect(() => installLazyHistory(ctx.slots, settings), "dsh-optimizer: collapsed history lazy mount");
     ctx.effect(() => {
       const controller = installRpcShare({ window: win, settings });
       return () => controller.dispose();
@@ -2329,19 +2694,19 @@ ${JSON.stringify(canonical(query))}`, rpcId };
       order: 35,
       locale: NS,
       label: () => t("section.title")
-    }, (props) => import_react3.default.createElement(SettingsSection, { ...props, ...viewProps })));
+    }, (props) => import_react4.default.createElement(SettingsSection, { ...props, ...viewProps })));
     ctx.slots.inject("sidebar.footer.action", () => ctx.slots.register({
       name: "sidebar.footer.action",
       id: "dsh-optimizer-update",
       order: 35,
       locale: NS,
       label: () => t("sidebar.title")
-    }, (props) => import_react3.default.createElement(SidebarUpdateEntry, { ...props, ...viewProps })));
+    }, (props) => import_react4.default.createElement(SidebarUpdateEntry, { ...props, ...viewProps })));
     ctx.slots.inject("shell.overlay", () => ctx.slots.register({
       name: "shell.overlay",
       id: "dsh-optimizer-hud",
       order: 20
-    }, (props) => import_react3.default.createElement(Hud, { ...props, ...viewProps })));
+    }, (props) => import_react4.default.createElement(Hud, { ...props, ...viewProps })));
   }
   return __toCommonJS(index_exports);
 })();

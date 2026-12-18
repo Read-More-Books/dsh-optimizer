@@ -109,6 +109,9 @@ html[data-dsh-optimizer-reduce-motion] [data-chat-flow] * {
 .dso-stat dd.is-small { font-size: 11.5px; font-weight: 500; padding-top: 3px; color: var(--dso-muted); }
 .dso-diag-note { margin: 7px 0 0; color: var(--dso-faint); font-size: 10.5px; line-height: 1.55; }
 .dso-diag-load { margin: 6px 0 0; color: var(--dso-muted); font-size: 10.5px; line-height: 1.55; font-variant-numeric: tabular-nums; }
+.dso-diag-selfcost { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 9px; margin-top: 8px; padding-top: 7px; border-top: 1px dashed var(--dso-line); font-size: 10.5px; line-height: 1.55; font-variant-numeric: tabular-nums; }
+.dso-diag-selfcost-title { font-weight: 600; color: var(--dso-text); }
+.dso-diag-selfcost-value { color: var(--dso-accent); font-weight: 600; }
 .dso-diag-scenarios { margin-top: 10px; padding-top: 10px; border-top: 1px solid color-mix(in srgb, var(--dso-border) 62%, transparent); }
 .dso-diag-scenarios-title { margin-bottom: 6px; color: var(--dso-muted); font-size: 10.5px; font-weight: 600; }
 .dso-scenarios { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: 0; }
