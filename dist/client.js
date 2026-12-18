@@ -77,6 +77,32 @@ var __dshOptimizerClient = (() => {
     "rpc.subtitle": "同一页面里重复的只读目录，只向服务端问一次",
     "rpc.label": "合并只读目录请求",
     "rpc.desc": "模型目录、技能、命令、预设等只读清单在一次界面加载里重复请求时，共享同一份结果。静态清单最多复用 5 分钟，凭据配置只合并 800ms 内的突发请求；结果按调用方 rpcId 重放。会话、账号、写入与同步不拦截；带中止信号的只读请求仍会立即响应各自的中止，但不会取消其他等待者共享的网络请求。",
+    "update.title": "自动更新",
+    "update.subtitle": "从 GitHub 获取新版本，并让更新节奏由你决定",
+    "update.autoLabel": "自动检查并更新",
+    "update.autoDesc": "开启后，启动约 20 秒会检查仓库 main 分支；发现版本更高时下载、校验并自动安装。关闭后不在后台联网检查，仍可手动检查并更新。",
+    "update.intervalLabel": "自动检查间隔",
+    "update.intervalDesc": "两次自动检查之间的最短间隔；偏好的间隔和上次检查时间保存在本机。",
+    "update.every": "{n} 分钟",
+    "update.current": "当前版本 v{version}",
+    "update.checkNow": "立即检查并更新",
+    "update.checking": "正在检查…",
+    "update.available": "发现 v{version}（当前 v{current}），正在准备更新。",
+    "update.upToDate": "v{version} 已是当前频道的最新版本。",
+    "update.updated": "已更新到 v{version}。",
+    "update.restartRequired": "新版本已写入，但 DSH 需要重启才能加载。",
+    "update.status.idle": "尚未检查",
+    "update.status.checking": "正在检查更新…",
+    "update.status.available": "发现新版本",
+    "update.status.upToDate": "已是最新版本",
+    "update.status.installing": "正在安装更新…",
+    "update.status.updated": "已更新",
+    "update.status.restartRequired": "需要重启",
+    "update.status.error": "更新检查失败",
+    "update.next": "下次自动检查：{time}",
+    "update.autoOff": "自动检查已关闭",
+    "update.lastCheck": "上次检查：{time}",
+    "update.unknownTime": "时间未知",
     "diag.title": "本地性能诊断",
     "diag.subtitle": "先测量，再优化；不靠猜",
     "diag.label": "启用性能采样",
@@ -97,7 +123,7 @@ var __dshOptimizerClient = (() => {
     "diag.resources": "已观测资源",
     "diag.updated": "约每 0.5 秒刷新",
     "diag.longtaskUnsupported": "此浏览器不支持长任务观察",
-    "footer.note": "设置只保存在这个浏览器；不上传、不改网关或模型配置",
+    "footer.note": "界面设置只保存在这个浏览器；更新偏好保存在 DSH 主机。不上传其他数据、不改网关或模型配置",
     "footer.reset": "恢复默认设置",
     "hud.zoomOut": "缩小界面",
     "hud.zoomIn": "放大界面",
@@ -138,6 +164,32 @@ var __dshOptimizerClient = (() => {
     "rpc.subtitle": "Ask the server once for repeated read-only catalogs in one page",
     "rpc.label": "Share read-only catalog requests",
     "rpc.desc": "Model catalogs, skills, commands and presets requested repeatedly during a screen load share one result. Static lists are reused for up to 5 minutes; credential descriptions merge only bursts within 800ms. Results are replayed with each caller's rpcId. Sessions, account data, writes and sync calls are never intercepted. Read-only requests with an abort signal still reject immediately for their own caller, without cancelling the network reply shared by other waiters.",
+    "update.title": "Automatic updates",
+    "update.subtitle": "Get new versions from GitHub on a schedule you choose",
+    "update.autoLabel": "Check and update automatically",
+    "update.autoDesc": "When on, checks the repository's main branch about 20 seconds after startup. A newer version is downloaded, validated and installed automatically. When off, nothing checks in the background; manual check and update still work.",
+    "update.intervalLabel": "Automatic check interval",
+    "update.intervalDesc": "The minimum time between automatic checks. Your interval and last-check time stay on this device.",
+    "update.every": "{n} min",
+    "update.current": "Current version v{version}",
+    "update.checkNow": "Check and update now",
+    "update.checking": "Checking…",
+    "update.available": "v{version} is available (current v{current}); preparing the update.",
+    "update.upToDate": "v{version} is the latest version on this channel.",
+    "update.updated": "Updated to v{version}.",
+    "update.restartRequired": "The new version is written, but DSH must restart to load it.",
+    "update.status.idle": "Not checked yet",
+    "update.status.checking": "Checking for updates…",
+    "update.status.available": "Update available",
+    "update.status.upToDate": "Up to date",
+    "update.status.installing": "Installing update…",
+    "update.status.updated": "Updated",
+    "update.status.restartRequired": "Restart required",
+    "update.status.error": "Update check failed",
+    "update.next": "Next automatic check: {time}",
+    "update.autoOff": "Automatic checks are off",
+    "update.lastCheck": "Last checked: {time}",
+    "update.unknownTime": "Time unavailable",
     "diag.title": "Local diagnostics",
     "diag.subtitle": "Measure first, then optimize",
     "diag.label": "Enable performance sampling",
@@ -158,7 +210,7 @@ var __dshOptimizerClient = (() => {
     "diag.resources": "Resources observed",
     "diag.updated": "refreshes about every 0.5s",
     "diag.longtaskUnsupported": "Long-task observation is unavailable in this browser",
-    "footer.note": "Stored only in this browser; no uploads, no gateway or model changes",
+    "footer.note": "UI settings live only in this browser; update preferences live on the DSH host. No other uploads or gateway or model changes",
     "footer.reset": "Restore defaults",
     "hud.zoomOut": "Zoom out",
     "hud.zoomIn": "Zoom in",
@@ -282,7 +334,7 @@ html[data-dsh-optimizer-reduce-motion] [data-chat-flow] * {
   line-height: 1.55;
 }
 .dso-settings *, .dso-settings *::before, .dso-settings *::after { box-sizing: border-box; }
-.dso-settings button, .dso-settings input { font: inherit; }
+.dso-settings button, .dso-settings input, .dso-settings select { font: inherit; }
 .dso-settings button { color: inherit; }
 .dso-settings :focus-visible { outline: 2px solid var(--dso-accent); outline-offset: 2px; }
 
@@ -351,6 +403,37 @@ html[data-dsh-optimizer-reduce-motion] [data-chat-flow] * {
 .dso-stat dd.is-small { font-size: 11.5px; font-weight: 500; padding-top: 3px; color: var(--dso-muted); }
 .dso-diag-note { margin: 7px 0 0; color: var(--dso-faint); font-size: 10.5px; line-height: 1.55; }
 .dso-diag-load { margin: 6px 0 0; color: var(--dso-muted); font-size: 10.5px; line-height: 1.55; font-variant-numeric: tabular-nums; }
+
+.dso-update-select {
+  height: 32px; min-width: 112px; padding: 0 9px; border: 1px solid var(--dso-border); border-radius: 8px;
+  background: var(--dso-layer); color: var(--dso-text); font-size: 12px; cursor: pointer;
+}
+.dso-update-select:hover:not(:disabled) { background: var(--dso-hover); }
+.dso-update-select:disabled { opacity: .45; cursor: not-allowed; }
+.dso-update-panel {
+  margin: 0 0 12px; padding: 11px 12px; border: 1px solid color-mix(in srgb, var(--dso-border) 72%, transparent);
+  border-radius: 10px; background: var(--dso-layer-2);
+}
+.dso-update-line { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 5px 12px; }
+.dso-update-current { font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.dso-update-state { font-size: 10.5px; font-weight: 600; color: var(--dso-muted); }
+.dso-update-state.is-available, .dso-update-state.is-installing { color: var(--dso-accent); }
+.dso-update-state.is-updated, .dso-update-state.is-up-to-date { color: #2b8a5a; }
+.dso-update-state.is-error, .dso-update-state.is-restart-required { color: #c94a4a; }
+.dso-update-desc { margin: 5px 0 0; color: var(--dso-muted); font-size: 11px; line-height: 1.6; }
+.dso-update-error { margin: 5px 0 0; color: #c94a4a; font-size: 11px; line-height: 1.6; overflow-wrap: anywhere; }
+.dso-update-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 7px 11px; margin-top: 10px; }
+.dso-update-button {
+  border: 1px solid color-mix(in srgb, var(--dso-accent) 45%, var(--dso-border));
+  border-radius: 8px; padding: 5px 11px; background: var(--dso-layer); color: var(--dso-text) !important;
+  font-size: 11.5px !important; font-weight: 600; line-height: 1.5; cursor: pointer;
+}
+.dso-update-button:hover:not(:disabled) { background: color-mix(in srgb, var(--dso-accent) 10%, var(--dso-layer)); }
+.dso-update-button:disabled { opacity: .5; cursor: not-allowed; }
+.dso-update-time { color: var(--dso-muted); font-size: 10.5px; line-height: 1.5; font-variant-numeric: tabular-nums; }
+.dso-update-meta { margin: 7px 0 0; color: var(--dso-faint); font-size: 10.5px; line-height: 1.5; font-variant-numeric: tabular-nums; }
+.dso-update-meta a { color: var(--dso-accent); text-decoration: none; }
+.dso-update-meta a:hover { text-decoration: underline; }
 
 .dso-footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 9px 16px; padding: 6px 2px 0; }
 .dso-footer-note { color: var(--dso-faint); font-size: 11px; display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
@@ -1173,6 +1256,38 @@ ${JSON.stringify(canonical(query))}`, rpcId };
     };
   }
 
+  // src/client/update-client.js
+  var UPDATE_API = "/dsh-optimizer/api/update";
+  function createUpdateClient(fetchImpl = globalThis.fetch) {
+    async function call(action, body = {}) {
+      if (typeof fetchImpl !== "function") throw new Error("update service unavailable");
+      let response;
+      try {
+        response = await fetchImpl(`${UPDATE_API}/${action}`, {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(body)
+        });
+      } catch {
+        throw new Error("update service unavailable");
+      }
+      let payload;
+      try {
+        payload = await response.json();
+      } catch {
+        throw new Error("update service returned invalid JSON");
+      }
+      if (!response.ok || !payload?.ok) throw new Error(payload?.error || `update service HTTP ${response.status}`);
+      return payload.state;
+    }
+    return {
+      status: () => call("status"),
+      setPrefs: (patch) => call("prefs", patch),
+      check: () => call("check", { install: true })
+    };
+  }
+
   // src/client/hud.jsx
   var import_react = __toESM(__require("react"), 1);
   function Hud({ settings, monitor, t }) {
@@ -1239,7 +1354,7 @@ ${JSON.stringify(canonical(query))}`, rpcId };
   var import_react2 = __toESM(__require("react"), 1);
 
   // src/client/version.js
-  var VERSION = "0.3.0";
+  var VERSION = "0.4.0";
 
   // src/client/ui.jsx
   function Icon({ name }) {
@@ -1259,10 +1374,11 @@ ${JSON.stringify(canonical(query))}`, rpcId };
     if (name === "motion") return /* @__PURE__ */ import_react2.default.createElement("svg", { ...common }, /* @__PURE__ */ import_react2.default.createElement("path", { d: "M4 8.5h11.5a2.5 2.5 0 1 0-2.3-3.5" }), /* @__PURE__ */ import_react2.default.createElement("path", { d: "M4 12.5h15a2.2 2.2 0 1 1-2 3" }), /* @__PURE__ */ import_react2.default.createElement("path", { d: "M4 16.5h8.5a2 2 0 1 1-1.8 2.8", opacity: ".6" }));
     if (name === "pulse") return /* @__PURE__ */ import_react2.default.createElement("svg", { ...common }, /* @__PURE__ */ import_react2.default.createElement("path", { d: "M3.5 12h4l2.1-5.2 4 10.4 2.2-5.2h4.7" }));
     if (name === "network") return /* @__PURE__ */ import_react2.default.createElement("svg", { ...common }, /* @__PURE__ */ import_react2.default.createElement("path", { d: "M5 7.2h14M5 12h14M5 16.8h14", opacity: ".5" }), /* @__PURE__ */ import_react2.default.createElement("circle", { cx: "8.2", cy: "7.2", r: "1.5", fill: "currentColor", stroke: "none" }), /* @__PURE__ */ import_react2.default.createElement("circle", { cx: "15.8", cy: "12", r: "1.5", fill: "currentColor", stroke: "none" }), /* @__PURE__ */ import_react2.default.createElement("circle", { cx: "10", cy: "16.8", r: "1.5", fill: "currentColor", stroke: "none" }));
+    if (name === "update") return /* @__PURE__ */ import_react2.default.createElement("svg", { ...common }, /* @__PURE__ */ import_react2.default.createElement("path", { d: "M19 8.5a7.6 7.6 0 0 0-13.2-2.8L4 7.5" }), /* @__PURE__ */ import_react2.default.createElement("path", { d: "M4 4v3.6h3.6M5 15.5a7.6 7.6 0 0 0 13.2 2.8L20 16.5" }), /* @__PURE__ */ import_react2.default.createElement("path", { d: "M20 20v-3.6h-3.6" }));
     if (name === "lock") return /* @__PURE__ */ import_react2.default.createElement("svg", { ...common }, /* @__PURE__ */ import_react2.default.createElement("rect", { x: "5", y: "10.2", width: "14", height: "9.6", rx: "2.2" }), /* @__PURE__ */ import_react2.default.createElement("path", { d: "M8.2 10.2V7.7a3.8 3.8 0 0 1 7.6 0v2.5" }), /* @__PURE__ */ import_react2.default.createElement("path", { d: "M12 14.2v2", opacity: ".6" }));
     return null;
   }
-  function StatusSwitch({ checked, onChange, label }) {
+  function StatusSwitch({ checked, onChange, label, disabled = false }) {
     return /* @__PURE__ */ import_react2.default.createElement(
       "button",
       {
@@ -1271,6 +1387,7 @@ ${JSON.stringify(canonical(query))}`, rpcId };
         "aria-checked": checked,
         "aria-label": label,
         className: "dso-switch",
+        disabled,
         onClick: () => onChange(!checked)
       },
       /* @__PURE__ */ import_react2.default.createElement("span", { "aria-hidden": "true" })
@@ -1282,7 +1399,126 @@ ${JSON.stringify(canonical(query))}`, rpcId };
   function Card({ icon, title, subtitle, children }) {
     return /* @__PURE__ */ import_react2.default.createElement("section", { className: "dso-card" }, /* @__PURE__ */ import_react2.default.createElement("header", { className: "dso-card-head" }, /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-card-icon" }, /* @__PURE__ */ import_react2.default.createElement(Icon, { name: icon })), /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-card-titles" }, /* @__PURE__ */ import_react2.default.createElement("h3", { className: "dso-card-title" }, title), /* @__PURE__ */ import_react2.default.createElement("p", { className: "dso-card-subtitle" }, subtitle))), /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-card-body" }, children));
   }
-  function SettingsSection({ settings, monitor, t }) {
+  function formatUpdateTime(value, t) {
+    if (!Number.isFinite(value)) return "—";
+    try {
+      return new Intl.DateTimeFormat(void 0, {
+        month: "short",
+        day: "numeric",
+        hour: "2-digit",
+        minute: "2-digit"
+      }).format(new Date(value));
+    } catch {
+      return t("update.unknownTime");
+    }
+  }
+  function UpdateCard({ t, updater }) {
+    const [remote, setRemote] = (0, import_react2.useState)(null);
+    const [busy, setBusy] = (0, import_react2.useState)(false);
+    const [localError, setLocalError] = (0, import_react2.useState)(null);
+    (0, import_react2.useEffect)(() => {
+      let alive = true;
+      const refresh = async () => {
+        try {
+          const next = await updater.status();
+          if (alive) {
+            setRemote(next);
+            setLocalError(null);
+          }
+        } catch (error) {
+          if (alive) setLocalError(String(error?.message ?? error));
+        }
+      };
+      void refresh();
+      const timer = setInterval(() => {
+        void refresh();
+      }, 1e4);
+      return () => {
+        alive = false;
+        clearInterval(timer);
+      };
+    }, [updater]);
+    const act = async (operation) => {
+      setBusy(true);
+      try {
+        const next = await operation();
+        setRemote(next);
+        setLocalError(null);
+      } catch (error) {
+        setLocalError(String(error?.message ?? error));
+      } finally {
+        setBusy(false);
+      }
+    };
+    const status = remote?.status ?? "idle";
+    const current = remote?.currentVersion ?? VERSION;
+    const latest = remote?.latestVersion;
+    const statusText = {
+      idle: t("update.status.idle"),
+      checking: t("update.status.checking"),
+      available: t("update.status.available"),
+      "up-to-date": t("update.status.upToDate"),
+      installing: t("update.status.installing"),
+      updated: t("update.status.updated"),
+      "restart-required": t("update.status.restartRequired"),
+      error: t("update.status.error")
+    }[status] ?? t("update.status.idle");
+    const statusDesc = {
+      available: t("update.available").replace("{version}", latest ?? "—").replace("{current}", current),
+      "up-to-date": t("update.upToDate").replace("{version}", latest ?? current),
+      updated: t("update.updated").replace("{version}", remote?.lastInstalled?.version ?? current),
+      "restart-required": t("update.restartRequired")
+    }[status];
+    const errorText = localError ?? (status === "error" ? remote?.error : null);
+    const interval = remote?.intervalMinutes ?? 360;
+    const options = remote?.intervalOptions ?? [30, 60, 180, 360, 720, 1440];
+    const busyNow = busy || remote?.busy;
+    return /* @__PURE__ */ import_react2.default.createElement(Card, { icon: "update", title: t("update.title"), subtitle: t("update.subtitle") }, /* @__PURE__ */ import_react2.default.createElement(
+      Row,
+      {
+        labelId: "dso-auto-update-label",
+        label: t("update.autoLabel"),
+        desc: t("update.autoDesc"),
+        control: /* @__PURE__ */ import_react2.default.createElement(
+          StatusSwitch,
+          {
+            checked: remote?.autoUpdate ?? true,
+            disabled: !remote || busyNow,
+            onChange: (value) => act(() => updater.setPrefs({ autoUpdate: value })),
+            label: t("update.autoLabel")
+          }
+        )
+      }
+    ), /* @__PURE__ */ import_react2.default.createElement(
+      Row,
+      {
+        labelId: "dso-update-interval-label",
+        label: t("update.intervalLabel"),
+        desc: t("update.intervalDesc"),
+        control: /* @__PURE__ */ import_react2.default.createElement(
+          "select",
+          {
+            className: "dso-update-select",
+            "aria-labelledby": "dso-update-interval-label",
+            value: interval,
+            disabled: !remote?.autoUpdate || busyNow,
+            onChange: (event) => act(() => updater.setPrefs({ intervalMinutes: Number(event.target.value) }))
+          },
+          options.map((minutes) => /* @__PURE__ */ import_react2.default.createElement("option", { key: minutes, value: minutes }, t("update.every").replace("{n}", String(minutes))))
+        )
+      }
+    ), /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-update-panel", "aria-live": "polite" }, /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-update-line" }, /* @__PURE__ */ import_react2.default.createElement("span", { className: "dso-update-current" }, t("update.current").replace("{version}", current)), /* @__PURE__ */ import_react2.default.createElement("span", { className: `dso-update-state is-${status}` }, statusText)), statusDesc && /* @__PURE__ */ import_react2.default.createElement("p", { className: "dso-update-desc" }, statusDesc), errorText && /* @__PURE__ */ import_react2.default.createElement("p", { className: "dso-update-error" }, errorText), /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-update-actions" }, /* @__PURE__ */ import_react2.default.createElement(
+      "button",
+      {
+        type: "button",
+        className: "dso-update-button",
+        disabled: busyNow || !remote,
+        onClick: () => act(() => updater.check())
+      },
+      busyNow ? t("update.checking") : t("update.checkNow")
+    ), /* @__PURE__ */ import_react2.default.createElement("span", { className: "dso-update-time" }, remote?.autoUpdate && Number.isFinite(remote?.nextCheckAt) ? t("update.next").replace("{time}", formatUpdateTime(remote.nextCheckAt, t)) : t("update.autoOff"))), Number.isFinite(remote?.checkedAt) && /* @__PURE__ */ import_react2.default.createElement("p", { className: "dso-update-meta" }, t("update.lastCheck").replace("{time}", formatUpdateTime(remote.checkedAt, t)), " · ", /* @__PURE__ */ import_react2.default.createElement("a", { href: remote.repoUrl, target: "_blank", rel: "noreferrer" }, "GitHub"))));
+  }
+  function SettingsSection({ settings, monitor, t, updater }) {
     const state = (0, import_react2.useSyncExternalStore)(settings.subscribe, settings.getSnapshot, settings.getSnapshot);
     const snap = (0, import_react2.useSyncExternalStore)(monitor.subscribe, monitor.getSnapshot, monitor.getSnapshot);
     const percent = Math.round(state.zoom * 100);
@@ -1386,7 +1622,7 @@ ${JSON.stringify(canonical(query))}`, rpcId };
         desc: t("diag.desc"),
         control: /* @__PURE__ */ import_react2.default.createElement(StatusSwitch, { checked: state.diagnostics, onChange: (value) => update({ diagnostics: value }), label: t("diag.label") })
       }
-    ), state.diagnostics && /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-diag" }, /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-diag-head" }, /* @__PURE__ */ import_react2.default.createElement("span", { className: `dso-live${live ? "" : " is-idle"}`, "aria-hidden": "true" }), live ? t("diag.live") : t("diag.idle")), /* @__PURE__ */ import_react2.default.createElement("dl", { className: "dso-stats" }, /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-stat" }, /* @__PURE__ */ import_react2.default.createElement("dt", null, t("diag.fps")), /* @__PURE__ */ import_react2.default.createElement("dd", null, speed)), /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-stat" }, /* @__PURE__ */ import_react2.default.createElement("dt", null, t("diag.p95")), /* @__PURE__ */ import_react2.default.createElement("dd", null, p95)), /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-stat" }, /* @__PURE__ */ import_react2.default.createElement("dt", null, t("diag.worst")), /* @__PURE__ */ import_react2.default.createElement("dd", null, worst)), /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-stat" }, /* @__PURE__ */ import_react2.default.createElement("dt", null, t("diag.longTasks")), /* @__PURE__ */ import_react2.default.createElement("dd", null, long)), /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-stat" }, /* @__PURE__ */ import_react2.default.createElement("dt", null, t("diag.longMs")), /* @__PURE__ */ import_react2.default.createElement("dd", null, longMs)), /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-stat" }, /* @__PURE__ */ import_react2.default.createElement("dt", null, t("diag.heap")), /* @__PURE__ */ import_react2.default.createElement("dd", null, heap))), /* @__PURE__ */ import_react2.default.createElement("p", { className: "dso-diag-note" }, t("diag.nodes"), " ", nodes, " · ", t("diag.updated"), snap.running && !snap.longTasksSupported ? ` · ${t("diag.longtaskUnsupported")}` : ""), /* @__PURE__ */ import_react2.default.createElement("p", { className: "dso-diag-load" }, /* @__PURE__ */ import_react2.default.createElement("span", null, t("diag.startup")), " · ", t("diag.domReady"), " ", bootMs(startup.domReadyMs), " · ", t("diag.fcp"), " ", bootMs(startup.fcpMs), " · ", t("diag.load"), " ", bootMs(startup.loadMs), " · ", t("diag.resources"), " ", bootResources))), /* @__PURE__ */ import_react2.default.createElement("footer", { className: "dso-footer" }, /* @__PURE__ */ import_react2.default.createElement("span", { className: "dso-footer-note" }, /* @__PURE__ */ import_react2.default.createElement(Icon, { name: "lock" }), t("footer.note")), /* @__PURE__ */ import_react2.default.createElement("button", { type: "button", className: "dso-reset", onClick: () => settings.reset() }, t("footer.reset"))));
+    ), state.diagnostics && /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-diag" }, /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-diag-head" }, /* @__PURE__ */ import_react2.default.createElement("span", { className: `dso-live${live ? "" : " is-idle"}`, "aria-hidden": "true" }), live ? t("diag.live") : t("diag.idle")), /* @__PURE__ */ import_react2.default.createElement("dl", { className: "dso-stats" }, /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-stat" }, /* @__PURE__ */ import_react2.default.createElement("dt", null, t("diag.fps")), /* @__PURE__ */ import_react2.default.createElement("dd", null, speed)), /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-stat" }, /* @__PURE__ */ import_react2.default.createElement("dt", null, t("diag.p95")), /* @__PURE__ */ import_react2.default.createElement("dd", null, p95)), /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-stat" }, /* @__PURE__ */ import_react2.default.createElement("dt", null, t("diag.worst")), /* @__PURE__ */ import_react2.default.createElement("dd", null, worst)), /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-stat" }, /* @__PURE__ */ import_react2.default.createElement("dt", null, t("diag.longTasks")), /* @__PURE__ */ import_react2.default.createElement("dd", null, long)), /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-stat" }, /* @__PURE__ */ import_react2.default.createElement("dt", null, t("diag.longMs")), /* @__PURE__ */ import_react2.default.createElement("dd", null, longMs)), /* @__PURE__ */ import_react2.default.createElement("div", { className: "dso-stat" }, /* @__PURE__ */ import_react2.default.createElement("dt", null, t("diag.heap")), /* @__PURE__ */ import_react2.default.createElement("dd", null, heap))), /* @__PURE__ */ import_react2.default.createElement("p", { className: "dso-diag-note" }, t("diag.nodes"), " ", nodes, " · ", t("diag.updated"), snap.running && !snap.longTasksSupported ? ` · ${t("diag.longtaskUnsupported")}` : ""), /* @__PURE__ */ import_react2.default.createElement("p", { className: "dso-diag-load" }, /* @__PURE__ */ import_react2.default.createElement("span", null, t("diag.startup")), " · ", t("diag.domReady"), " ", bootMs(startup.domReadyMs), " · ", t("diag.fcp"), " ", bootMs(startup.fcpMs), " · ", t("diag.load"), " ", bootMs(startup.loadMs), " · ", t("diag.resources"), " ", bootResources))), updater && /* @__PURE__ */ import_react2.default.createElement(UpdateCard, { t, updater }), /* @__PURE__ */ import_react2.default.createElement("footer", { className: "dso-footer" }, /* @__PURE__ */ import_react2.default.createElement("span", { className: "dso-footer-note" }, /* @__PURE__ */ import_react2.default.createElement(Icon, { name: "lock" }), t("footer.note")), /* @__PURE__ */ import_react2.default.createElement("button", { type: "button", className: "dso-reset", onClick: () => settings.reset() }, t("footer.reset"))));
   }
 
   // src/client/index.jsx
@@ -1414,7 +1650,8 @@ ${JSON.stringify(canonical(query))}`, rpcId };
       const controller = installRpcShare({ window: win, settings });
       return () => controller.dispose();
     }, "dsh-optimizer: share read-only catalog lookups");
-    const viewProps = { settings, monitor, t };
+    const updater = createUpdateClient();
+    const viewProps = { settings, monitor, t, updater };
     ctx.effect(() => {
       const root = doc.documentElement;
       const applyMotion = () => root.toggleAttribute("data-dsh-optimizer-reduce-motion", settings.getSnapshot().reduceMotion);

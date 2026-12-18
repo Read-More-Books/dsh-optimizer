@@ -7,6 +7,7 @@ import { createFoldFix } from './fold-fix.js'
 import { createZoomController } from './zoom-controller.js'
 import { createPerfMonitor } from './perf-monitor.js'
 import { installRpcShare } from './rpc-share.js'
+import { createUpdateClient } from './update-client.js'
 import { Hud } from './hud.jsx'
 import { SettingsSection } from './ui.jsx'
 
@@ -40,7 +41,8 @@ export function apply(ctx) {
     const controller = installRpcShare({ window: win, settings })
     return () => controller.dispose()
   }, 'dsh-optimizer: share read-only catalog lookups')
-  const viewProps = { settings, monitor, t }
+  const updater = createUpdateClient()
+  const viewProps = { settings, monitor, t, updater }
 
   ctx.effect(() => {
     const root = doc.documentElement

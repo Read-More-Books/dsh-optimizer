@@ -1,8 +1,8 @@
 {
   "name": "dsh-optimizer",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
-  "description": "Runtime comfort for DeepSeek Harness: stable chat folds, smooth chat zoom, shared read-only catalog requests, optional motion reduction and opt-in local diagnostics.",
+  "description": "Runtime comfort for DeepSeek Harness: stable chat folds, smooth chat zoom, shared read-only catalog requests, scheduled GitHub updates, optional motion reduction and opt-in local diagnostics.",
   "type": "module",
   "license": "MIT",
   "exports": {
@@ -13,6 +13,8 @@
   },
   "files": [
     "dist/client.js",
+    "lib",
+    "src/client/version.js",
     "index.js",
     "cordis.patch.yml",
     "locale/*.json",

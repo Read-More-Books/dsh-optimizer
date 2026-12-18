@@ -1,4 +1,4 @@
-import React, { useSyncExternalStore } from 'react'
+import React, { useEffect, useState, useSyncExternalStore } from 'react'
 import { MAX_ZOOM, MIN_ZOOM, ZOOM_STEP } from './settings.js'
 import { zoomBy } from './zoom-controller.js'
 import { VERSION } from './version.js'
@@ -49,6 +49,13 @@ function Icon({ name }) {
       <circle cx="10" cy="16.8" r="1.5" fill="currentColor" stroke="none" />
     </svg>
   )
+  if (name === 'update') return (
+    <svg {...common}>
+      <path d="M19 8.5a7.6 7.6 0 0 0-13.2-2.8L4 7.5" />
+      <path d="M4 4v3.6h3.6M5 15.5a7.6 7.6 0 0 0 13.2 2.8L20 16.5" />
+      <path d="M20 20v-3.6h-3.6" />
+    </svg>
+  )
   if (name === 'lock') return (
     <svg {...common}>
       <rect x="5" y="10.2" width="14" height="9.6" rx="2.2" />
@@ -59,11 +66,11 @@ function Icon({ name }) {
   return null
 }
 
-function StatusSwitch({ checked, onChange, label }) {
+function StatusSwitch({ checked, onChange, label, disabled = false }) {
   return (
     <button
       type="button" role="switch" aria-checked={checked} aria-label={label}
-      className="dso-switch" onClick={() => onChange(!checked)}
+      className="dso-switch" disabled={disabled} onClick={() => onChange(!checked)}
     >
       <span aria-hidden="true" />
     </button>
@@ -97,7 +104,123 @@ function Card({ icon, title, subtitle, children }) {
   )
 }
 
-export function SettingsSection({ settings, monitor, t }) {
+function formatUpdateTime(value, t) {
+  if (!Number.isFinite(value)) return '—'
+  try {
+    return new Intl.DateTimeFormat(undefined, {
+      month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit',
+    }).format(new Date(value))
+  } catch {
+    return t('update.unknownTime')
+  }
+}
+
+function UpdateCard({ t, updater }) {
+  const [remote, setRemote] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const [localError, setLocalError] = useState(null)
+
+  useEffect(() => {
+    let alive = true
+    const refresh = async () => {
+      try {
+        const next = await updater.status()
+        if (alive) { setRemote(next); setLocalError(null) }
+      } catch (error) {
+        if (alive) setLocalError(String(error?.message ?? error))
+      }
+    }
+    void refresh()
+    const timer = setInterval(() => { void refresh() }, 10000)
+    return () => { alive = false; clearInterval(timer) }
+  }, [updater])
+
+  const act = async (operation) => {
+    setBusy(true)
+    try {
+      const next = await operation()
+      setRemote(next)
+      setLocalError(null)
+    } catch (error) {
+      setLocalError(String(error?.message ?? error))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const status = remote?.status ?? 'idle'
+  const current = remote?.currentVersion ?? VERSION
+  const latest = remote?.latestVersion
+  const statusText = {
+    idle: t('update.status.idle'),
+    checking: t('update.status.checking'),
+    available: t('update.status.available'),
+    'up-to-date': t('update.status.upToDate'),
+    installing: t('update.status.installing'),
+    updated: t('update.status.updated'),
+    'restart-required': t('update.status.restartRequired'),
+    error: t('update.status.error'),
+  }[status] ?? t('update.status.idle')
+  const statusDesc = {
+    available: t('update.available').replace('{version}', latest ?? '—').replace('{current}', current),
+    'up-to-date': t('update.upToDate').replace('{version}', latest ?? current),
+    updated: t('update.updated').replace('{version}', remote?.lastInstalled?.version ?? current),
+    'restart-required': t('update.restartRequired'),
+  }[status]
+  const errorText = localError ?? (status === 'error' ? remote?.error : null)
+  const interval = remote?.intervalMinutes ?? 360
+  const options = remote?.intervalOptions ?? [30, 60, 180, 360, 720, 1440]
+  const busyNow = busy || remote?.busy
+
+  return (
+    <Card icon="update" title={t('update.title')} subtitle={t('update.subtitle')}>
+      <Row
+        labelId="dso-auto-update-label" label={t('update.autoLabel')} desc={t('update.autoDesc')}
+        control={<StatusSwitch checked={remote?.autoUpdate ?? true} disabled={!remote || busyNow}
+          onChange={(value) => act(() => updater.setPrefs({ autoUpdate: value }))} label={t('update.autoLabel')} />}
+      />
+      <Row
+        labelId="dso-update-interval-label" label={t('update.intervalLabel')} desc={t('update.intervalDesc')}
+        control={(
+          <select className="dso-update-select" aria-labelledby="dso-update-interval-label"
+            value={interval} disabled={!remote?.autoUpdate || busyNow}
+            onChange={(event) => act(() => updater.setPrefs({ intervalMinutes: Number(event.target.value) }))}>
+            {options.map((minutes) => (
+              <option key={minutes} value={minutes}>{t('update.every').replace('{n}', String(minutes))}</option>
+            ))}
+          </select>
+        )}
+      />
+      <div className="dso-update-panel" aria-live="polite">
+        <div className="dso-update-line">
+          <span className="dso-update-current">{t('update.current').replace('{version}', current)}</span>
+          <span className={`dso-update-state is-${status}`}>{statusText}</span>
+        </div>
+        {statusDesc && <p className="dso-update-desc">{statusDesc}</p>}
+        {errorText && <p className="dso-update-error">{errorText}</p>}
+        <div className="dso-update-actions">
+          <button type="button" className="dso-update-button" disabled={busyNow || !remote}
+            onClick={() => act(() => updater.check())}>
+            {busyNow ? t('update.checking') : t('update.checkNow')}
+          </button>
+          <span className="dso-update-time">
+            {remote?.autoUpdate && Number.isFinite(remote?.nextCheckAt)
+              ? t('update.next').replace('{time}', formatUpdateTime(remote.nextCheckAt, t))
+              : t('update.autoOff')}
+          </span>
+        </div>
+        {Number.isFinite(remote?.checkedAt) && (
+          <p className="dso-update-meta">
+            {t('update.lastCheck').replace('{time}', formatUpdateTime(remote.checkedAt, t))}
+            {' · '}<a href={remote.repoUrl} target="_blank" rel="noreferrer">GitHub</a>
+          </p>
+        )}
+      </div>
+    </Card>
+  )
+}
+
+export function SettingsSection({ settings, monitor, t, updater }) {
   const state = useSyncExternalStore(settings.subscribe, settings.getSnapshot, settings.getSnapshot)
   const snap = useSyncExternalStore(monitor.subscribe, monitor.getSnapshot, monitor.getSnapshot)
   const percent = Math.round(state.zoom * 100)
@@ -212,6 +335,8 @@ export function SettingsSection({ settings, monitor, t }) {
           </div>
         )}
       </Card>
+
+      {updater && <UpdateCard t={t} updater={updater} />}
 
       <footer className="dso-footer">
         <span className="dso-footer-note"><Icon name="lock" />{t('footer.note')}</span>
