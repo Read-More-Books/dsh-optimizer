@@ -60,10 +60,10 @@ var __dshOptimizerClient = (() => {
     "fold.subtitle": "收起长思考后，不在历史与输入框之间留白",
     "fold.label": "思考折叠后回到底部",
     "fold.desc": "只在你原本跟随对话时生效：展开思考再收起，会收回悬空留白并恢复尾部跟随。若你已经手动上滑、滚轮或触摸回看历史，则完全不会抢走位置。",
-    "lazy.title": "长历史懒挂载（实验）",
+    "lazy.title": "长历史懒挂载",
     "lazy.subtitle": "已折叠的过程成员不再常驻 DOM，点开时再补回",
     "lazy.label": "懒挂载已折叠的过程成员",
-    "lazy.desc": "针对很长的会话：折叠的过程组只保留标题，成员不再常驻页面；点开时重新挂载。可能影响浏览器页内查找或滚动稳定，默认关闭，可随时关回。",
+    "lazy.desc": "默认开启，针对很长的会话：折叠的过程组只保留标题，成员不再常驻页面；点开时重新挂载。开启后刷新界面生效。可能影响浏览器页内查找或滚动稳定，可随时关闭并刷新恢复原行为。",
     "zoom.title": "对话缩放",
     "zoom.subtitle": "更大的字，更小的字，都由你掌握",
     "zoom.controls": "界面缩放比例",
@@ -182,10 +182,10 @@ var __dshOptimizerClient = (() => {
     "fold.subtitle": "No blank band between history and composer after collapsing a long thought",
     "fold.label": "Return to bottom after a thinking fold",
     "fold.desc": "Only acts when you were following the conversation: expanding and re-collapsing a thought reclaims fold room and restores tail-following. If you already scrolled, swiped, or wheeled up to read history, your position is left alone.",
-    "lazy.title": "Lazy history mounting (experimental)",
+    "lazy.title": "Lazy history mounting",
     "lazy.subtitle": "Collapsed process members leave the DOM and return when opened",
     "lazy.label": "Lazy-mount collapsed process members",
-    "lazy.desc": "For very long sessions: a collapsed process group keeps its header while its members no longer stay mounted; opening it mounts them again. Browser find-in-page or scroll stability may be affected. Off by default and reversible at any time.",
+    "lazy.desc": "On by default for very long sessions: a collapsed process group keeps its header while its members no longer stay mounted; opening it mounts them again. Refresh the interface after changing this switch. Browser find-in-page or scroll stability may be affected; turn it off and refresh to restore the old behavior.",
     "zoom.title": "Chat zoom",
     "zoom.subtitle": "Bigger or smaller, on your terms",
     "zoom.controls": "Interface zoom level",
@@ -296,7 +296,7 @@ var __dshOptimizerClient = (() => {
   var ZOOM_STEP = 0.05;
   var DEFAULT_SETTINGS = Object.freeze({
     foldFix: true,
-    lazyHistory: false,
+    lazyHistory: true,
     smoothZoom: true,
     reduceMotion: false,
     diagnostics: false,
@@ -2221,7 +2221,7 @@ ${JSON.stringify(canonical(query))}`, rpcId };
   var import_react3 = __toESM(__require("react"), 1);
 
   // src/client/version.js
-  var VERSION = "0.6.1";
+  var VERSION = "0.7.0";
 
   // src/client/ui.jsx
   function Icon({ name }) {

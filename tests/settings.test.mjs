@@ -63,17 +63,17 @@ test('the sidebar update entry is off by default and stays an opt-in preference'
   assert.equal(store.getSnapshot().sidebarUpdate, false)
 })
 
-test('collapsed-history lazy mounting is experimental and off by default', () => {
+test('collapsed-history lazy mounting is on by default and can be turned off', () => {
   const oldPreferences = memoryStorage({ [STORAGE_KEY]: JSON.stringify({ zoom: 1.1 }) })
-  assert.equal(createSettingsStore(oldPreferences).getSnapshot().lazyHistory, false)
+  assert.equal(createSettingsStore(oldPreferences).getSnapshot().lazyHistory, true)
   const storage = memoryStorage()
   const store = createSettingsStore(storage)
-  assert.equal(DEFAULT_SETTINGS.lazyHistory, false)
-  assert.equal(store.update({ lazyHistory: true }), true)
-  assert.equal(JSON.parse(storage.dump()[STORAGE_KEY]).lazyHistory, true)
+  assert.equal(DEFAULT_SETTINGS.lazyHistory, true)
+  assert.equal(store.update({ lazyHistory: false }), true)
+  assert.equal(JSON.parse(storage.dump()[STORAGE_KEY]).lazyHistory, false)
   assert.equal(store.update({ lazyHistory: 'yes' }), false)
   assert.equal(store.reset(), true)
-  assert.equal(store.getSnapshot().lazyHistory, false)
+  assert.equal(store.getSnapshot().lazyHistory, true)
 })
 
 test('store updates, notifies, persists, and resets', () => {

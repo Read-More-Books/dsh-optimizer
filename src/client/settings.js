@@ -7,7 +7,7 @@ export const ZOOM_STEP = 0.05
 
 export const DEFAULT_SETTINGS = Object.freeze({
   foldFix: true,
-  lazyHistory: false,
+  lazyHistory: true,
   smoothZoom: true,
   reduceMotion: false,
   diagnostics: false,
