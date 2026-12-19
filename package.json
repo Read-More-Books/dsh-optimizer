@@ -1,8 +1,8 @@
 {
   "name": "dsh-optimizer",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "private": true,
-  "description": "Runtime comfort for DeepSeek Harness: stable chat folds, smooth chat zoom, shared read-only catalog requests, scheduled GitHub updates, optional motion reduction and opt-in local diagnostics.",
+  "description": "DeepSeek Harness 运行时优化：折叠历史按需挂载，稳定长会话滚动，平滑缩放与减少动效，共享只读目录请求，并提供本地性能诊断、插件自耗读数和自动更新。",
   "type": "module",
   "license": "MIT",
   "exports": {

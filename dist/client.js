@@ -49,7 +49,7 @@ var __dshOptimizerClient = (() => {
   var zh_default = {
     meta: {
       title: "dsh-optimizer",
-      description: "DeepSeek Harness 运行时体验优化：思考折叠后稳健回底、对话缩放、动效减弱与可选的本地性能诊断。"
+      description: "DeepSeek Harness 运行时优化：折叠历史按需挂载，稳定长会话滚动，平滑缩放与减少动效，共享只读目录请求，并提供本地性能诊断、插件自耗读数和自动更新。"
     },
     "section.title": "dsh-optimizer",
     "section.description": "让对话滚动更稳、缩放更顺，并在需要时看清卡顿来自哪里。设置在本机即时生效，不会修改会话或模型。",
@@ -171,7 +171,7 @@ var __dshOptimizerClient = (() => {
   var en_default = {
     meta: {
       title: "dsh-optimizer",
-      description: "Runtime comfort for DeepSeek Harness: reliable return-to-tail after thinking folds, chat zoom, reduced motion and opt-in local performance diagnostics."
+      description: "Runtime optimization for DeepSeek Harness: lazy-mounted folded history, steadier long-session scrolling, smooth zoom, optional reduced motion, shared read-only catalog requests, local diagnostics, plugin self-cost, and automatic updates."
     },
     "section.title": "dsh-optimizer",
     "section.description": "Keep chat scrolling steady, zooming smooth, and see where jank comes from when you need to. Changes apply instantly on this device and never modify your conversations or model.",
@@ -2221,7 +2221,7 @@ ${JSON.stringify(canonical(query))}`, rpcId };
   var import_react3 = __toESM(__require("react"), 1);
 
   // src/client/version.js
-  var VERSION = "0.6.0";
+  var VERSION = "0.6.1";
 
   // src/client/ui.jsx
   function Icon({ name }) {
