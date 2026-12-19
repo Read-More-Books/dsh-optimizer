@@ -120,6 +120,11 @@ html[data-dsh-optimizer-reduce-motion] [data-chat-flow] * {
 .dso-scenario dd { margin: 2px 0 0; color: var(--dso-text); font-size: 10.5px; font-weight: 550; line-height: 1.5; font-variant-numeric: tabular-nums; }
 .dso-diag-observation { margin: 7px 0 0; color: var(--dso-muted); font-size: 10.5px; line-height: 1.55; }
 .dso-diag-observation span { font-weight: 600; color: var(--dso-text); }
+.dso-diag-facets { margin-top: 9px; padding-top: 9px; border-top: 1px dashed var(--dso-line); }
+.dso-diag-facets-title { margin-bottom: 5px; color: var(--dso-muted); font-size: 10.5px; font-weight: 600; }
+.dso-facets { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.dso-facet { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; color: var(--dso-muted); font-size: 10.5px; line-height: 1.5; font-variant-numeric: tabular-nums; }
+.dso-facet-name { min-width: 0; overflow: hidden; color: var(--dso-text); font-weight: 550; text-overflow: ellipsis; white-space: nowrap; }
 .dso-diag-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 9px; margin-top: 9px; }
 .dso-diag-hint { color: var(--dso-faint); font-size: 10px; line-height: 1.5; }
 

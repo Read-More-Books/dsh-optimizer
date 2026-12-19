@@ -3,9 +3,12 @@ import assert from 'node:assert/strict'
 import {
   createPerfMonitor,
   summarizeLatencies,
+  classifyInteractionArea,
   REPORT_SCHEMA,
   SCENARIO_WINDOW,
   EVENT_DURATION_THRESHOLD,
+  FACET_AREAS,
+  FACET_ACTIONS,
 } from '../src/client/perf-monitor.js'
 
 const OBSERVED = ['longtask', 'event', 'long-animation-frame']
@@ -125,7 +128,7 @@ test('diagnostics record bounded scenarios, interaction timing, LoAF and a metad
   const monitor = createPerfMonitor({ window: world.win, document: world.doc })
   monitor.start()
   assert.equal(world.observers.length, 3)
-  for (const type of ['visibilitychange', 'click', 'input', 'scroll']) {
+  for (const type of ['visibilitychange', 'click', 'pointerdown', 'keydown', 'input', 'scroll']) {
     assert.equal(world.listenerCount(type), 1)
   }
   assert.deepEqual(world.observers.find((item) => item.type === 'event').observed, ['event'])
@@ -198,7 +201,7 @@ test('diagnostics record bounded scenarios, interaction timing, LoAF and a metad
   monitor.stop()
   assert.equal(world.rafs.size, 0)
   assert.equal(world.observers.every((item) => item.disconnected), true)
-  for (const type of ['visibilitychange', 'click', 'input', 'scroll']) {
+  for (const type of ['visibilitychange', 'click', 'pointerdown', 'keydown', 'input', 'scroll']) {
     assert.equal(world.listenerCount(type), 0)
   }
   assert.equal(monitor.getSnapshot().running, false)
@@ -225,5 +228,88 @@ test('per-scenario sample windows stay bounded and missing observers degrade saf
   assert.equal(report.scenarios.workspace.samples.length, 360)
   assert.deepEqual(report.capabilities, { longTasks: false, eventTiming: false, longAnimationFrames: false })
   assert.equal(report.sampling.diagnosticsEnabled, true)
+  monitor.dispose()
+})
+
+test('interaction facets group pointer, click, key, input and scroll by fixed UI area without details', () => {
+  const world = makeWorld()
+  const monitor = createPerfMonitor({ window: world.win, document: world.doc })
+  const areaTarget = (area, extra = {}) => {
+    const node = {
+      ...extra,
+      closest(selector) {
+        if (selector === '[data-row-key]') return null
+        if (area === 'settings' && selector.includes('.dso-settings')) return node
+        if (area === 'sidebar' && selector.includes('[data-sidebar-list-area]')) return node
+        if (area === 'conversation' && selector.includes('[data-conversation-session]')) return node
+        if (area === 'input' && selector.includes('[data-composer-card]')) return node
+        if (area === 'overlay' && selector.includes('[data-slot="shell.overlay"]')) return node
+        return null
+      },
+    }
+    return node
+  }
+  for (const area of ['settings', 'sidebar', 'conversation', 'input', 'overlay']) {
+    assert.equal(classifyInteractionArea(areaTarget(area)), area)
+  }
+  assert.equal(classifyInteractionArea(null), 'other')
+  monitor.start()
+  world.frame(16)
+  world.frame(32)
+
+  world.state.time = 1000
+  world.fire('pointerdown', { button: 0, isPrimary: true, target: areaTarget('settings') })
+  world.frame(1016)
+  world.frame(1032)
+  world.state.time = 1100
+  world.fire('click', { button: 0, target: areaTarget('sidebar') })
+  world.frame(1116)
+  world.frame(1132)
+  world.state.time = 1200
+  world.fire('keydown', { key: 'k', repeat: false, target: areaTarget('conversation') })
+  world.frame(1216)
+  world.frame(1232)
+  world.state.time = 1250
+  world.fire('keydown', { key: 'k', repeat: true, target: areaTarget('conversation') })
+  world.fire('keydown', { key: 'Shift', repeat: false, target: areaTarget('conversation') })
+  world.fire('pointerdown', { button: 2, isPrimary: true, target: areaTarget('overlay') })
+  world.frame(1266)
+  world.frame(1282)
+  world.state.time = 1300
+  world.fire('input', { target: areaTarget('input', { tagName: 'TEXTAREA', isContentEditable: false }) })
+  world.frame(1316)
+  world.frame(1332)
+  world.frame(1392)
+  world.state.time = 1400
+  world.fire('scroll', { target: areaTarget('conversation') })
+  world.frame(1408)
+  world.frame(1424)
+  world.state.time = 1700
+  world.frame(1700)
+
+  const snapshot = monitor.getSnapshot()
+  assert.deepEqual(Object.keys(snapshot.facets), FACET_AREAS)
+  for (const area of FACET_AREAS) assert.deepEqual(Object.keys(snapshot.facets[area]), FACET_ACTIONS)
+  assert.deepEqual(snapshot.facets.settings.press.summary, { count: 1, mean: 32, p95: 32, worst: 32 })
+  assert.equal(snapshot.facets.sidebar.click.summary.count, 1)
+  assert.equal(snapshot.facets.conversation.key.summary.count, 1)
+  assert.equal(snapshot.facets.input.input.summary.count, 1)
+  assert.equal(snapshot.facets.overlay.press.summary.count, 0)
+  assert.equal(snapshot.facets.conversation.scroll.sessions, 1)
+  assert.equal(snapshot.facets.conversation.scroll.summary.fps, 63)
+
+  const report = monitor.getReport({ version: '9.9.9' })
+  assert.deepEqual(report.facets.settings.press.samples, [32])
+  assert.deepEqual(report.facets.conversation.key.samples, [32])
+  assert.deepEqual(report.facets.conversation.scroll.samples, [16, 16])
+  const serialized = JSON.stringify(report)
+  for (const detail of ['data-sidebar-list-area', 'data-composer-card', 'shell.overlay', 'TEXTAREA']) {
+    assert.equal(serialized.includes(detail), false)
+  }
+  monitor.stop()
+  assert.equal(world.listenerCount('pointerdown'), 0)
+  assert.equal(world.listenerCount('keydown'), 0)
+  assert.equal(monitor.getSnapshot().facets.sidebar.click.summary.count, 0)
+  assert.equal(monitor.getSnapshot().facets.conversation.scroll.sessions, 0)
   monitor.dispose()
 })

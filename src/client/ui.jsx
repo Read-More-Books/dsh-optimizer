@@ -379,6 +379,38 @@ export function SettingsSection({ settings, monitor, t, updateStore }) {
       .replace('{fps}', String(scroll.summary?.fps ?? 0))
       .replace('{p95}', String(Math.round(scroll.summary?.p95 ?? 0)))
     : t('diag.noSamples')
+  const facetRows = []
+  for (const area of ['sidebar', 'conversation', 'input', 'settings', 'overlay', 'other']) {
+    for (const action of ['press', 'click', 'key', 'input', 'scroll']) {
+      const entry = snap.facets?.[area]?.[action]
+      const summary = entry?.summary
+      if (!summary) continue
+      if (action === 'scroll') {
+        if (!entry.sessions) continue
+        facetRows.push({
+          key: `${area}:${action}`,
+          worst: Number(summary.worst) || 0,
+          title: `${t(`diag.area.${area}`)} · ${t(`diag.action.${action}`)}`,
+          value: t('diag.facetScrollValue')
+            .replace('{sessions}', String(entry.sessions))
+            .replace('{fps}', String(summary.fps ?? 0))
+            .replace('{p95}', String(Math.round(summary.p95 ?? 0)))
+            .replace('{worst}', String(Math.round(summary.worst ?? 0))),
+        })
+      } else if (summary.count) {
+        facetRows.push({
+          key: `${area}:${action}`,
+          worst: Number(summary.worst) || 0,
+          title: `${t(`diag.area.${area}`)} · ${t(`diag.action.${action}`)}`,
+          value: t('diag.facetValue')
+            .replace('{count}', String(summary.count))
+            .replace('{p95}', String(Math.round(summary.p95)))
+            .replace('{worst}', String(Math.round(summary.worst))),
+        })
+      }
+    }
+  }
+  facetRows.sort((a, b) => b.worst - a.worst)
   const interactions = snap.interactions ?? { count: 0, p95: 0, worst: 0 }
   const incidentText = !snap.eventTimingSupported
     ? t('diag.eventUnsupported')
@@ -535,6 +567,25 @@ export function SettingsSection({ settings, monitor, t, updateStore }) {
               </dl>
               <p className="dso-diag-observation"><span>{t('diag.eventTiming')}</span> {incidentText}</p>
               <p className="dso-diag-observation"><span>{t('diag.loaf')}</span> {loafText}</p>
+              <div className="dso-diag-facets">
+                <div className="dso-diag-facets-title">{t('diag.facetsTitle')}</div>
+                {facetRows.length === 0
+                  ? <p className="dso-diag-note">{t('diag.noSamples')}</p>
+                  : (
+                    <ul className="dso-facets">
+                      {facetRows.slice(0, 8).map((row) => (
+                        <li className="dso-facet" key={row.key}>
+                          <span className="dso-facet-name">{row.title}</span>
+                          <span>{row.value}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                {facetRows.length > 8 && (
+                  <p className="dso-diag-note">{t('diag.facetMore').replace('{count}', String(facetRows.length - 8))}</p>
+                )}
+                <p className="dso-diag-note">{t('diag.facetNote')}</p>
+              </div>
               <div className="dso-diag-actions">
                 <button type="button" className="dso-update-button" onClick={exportReport}>{t('diag.export')}</button>
                 <span className="dso-diag-hint">{t('diag.exportHint')}</span>

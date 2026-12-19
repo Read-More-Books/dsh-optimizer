@@ -145,6 +145,22 @@ var __dshOptimizerClient = (() => {
     "diag.noSamples": "尚未采样",
     "diag.sceneValue": "{count} 次 · p95 {p95} ms · 最慢 {worst} ms",
     "diag.scrollValue": "{sessions} 段 · {fps} FPS · p95 帧 {p95} ms",
+    "diag.facetsTitle": "操作分面（按界面区域与操作类型）",
+    "diag.facetValue": "{count} 次 · p95 {p95} ms · 最慢 {worst} ms",
+    "diag.facetScrollValue": "{sessions} 段 · {fps} FPS · p95 帧 {p95} ms · 最慢 {worst} ms",
+    "diag.facetMore": "另有 {count} 项未在面板显示，导出报告含全部。",
+    "diag.facetNote": "按最慢一次排序，面板最多显示 8 项；点击、按下、键盘与输入量自事件捕获到第二次 rAF，滚动量帧间隔；只记区域和操作名，不保存控件、文字或标识。",
+    "diag.area.sidebar": "侧栏",
+    "diag.area.conversation": "对话区",
+    "diag.area.input": "输入区",
+    "diag.area.settings": "设置/弹层",
+    "diag.area.overlay": "浮层",
+    "diag.area.other": "其他",
+    "diag.action.press": "按下",
+    "diag.action.click": "点击",
+    "diag.action.key": "键盘",
+    "diag.action.input": "文字输入",
+    "diag.action.scroll": "滚动",
     "diag.eventTiming": "慢交互（Event Timing ≥16 ms）",
     "diag.eventUnsupported": "当前浏览器不支持",
     "diag.eventValue": "p95 {p95} ms · 最慢 {worst} ms",
@@ -267,6 +283,22 @@ var __dshOptimizerClient = (() => {
     "diag.noSamples": "No samples yet",
     "diag.sceneValue": "{count} samples · p95 {p95} ms · worst {worst} ms",
     "diag.scrollValue": "{sessions} bursts · {fps} FPS · p95 frame {p95} ms",
+    "diag.facetsTitle": "Interaction facets (UI area × action)",
+    "diag.facetValue": "{count} samples · p95 {p95} ms · worst {worst} ms",
+    "diag.facetScrollValue": "{sessions} bursts · {fps} FPS · p95 frame {p95} ms · worst {worst} ms",
+    "diag.facetMore": "{count} more facets are not shown in the panel; export the report for all of them.",
+    "diag.facetNote": "Sorted by worst sample; the panel shows at most 8. Press, click, key and input run from event capture to the second rAF; scroll uses frame gaps. Only the fixed area and action names are stored; no control, text or identifier is kept.",
+    "diag.area.sidebar": "Sidebar",
+    "diag.area.conversation": "Conversation",
+    "diag.area.input": "Composer",
+    "diag.area.settings": "Settings/dialog",
+    "diag.area.overlay": "Overlay",
+    "diag.area.other": "Other",
+    "diag.action.press": "Pointer down",
+    "diag.action.click": "Click",
+    "diag.action.key": "Keyboard",
+    "diag.action.input": "Text input",
+    "diag.action.scroll": "Scroll",
     "diag.eventTiming": "Slow interactions (Event Timing ≥16 ms)",
     "diag.eventUnsupported": "Unavailable in this browser",
     "diag.eventValue": "p95 {p95} ms · worst {worst} ms",
@@ -488,6 +520,11 @@ html[data-dsh-optimizer-reduce-motion] [data-chat-flow] * {
 .dso-scenario dd { margin: 2px 0 0; color: var(--dso-text); font-size: 10.5px; font-weight: 550; line-height: 1.5; font-variant-numeric: tabular-nums; }
 .dso-diag-observation { margin: 7px 0 0; color: var(--dso-muted); font-size: 10.5px; line-height: 1.55; }
 .dso-diag-observation span { font-weight: 600; color: var(--dso-text); }
+.dso-diag-facets { margin-top: 9px; padding-top: 9px; border-top: 1px dashed var(--dso-line); }
+.dso-diag-facets-title { margin-bottom: 5px; color: var(--dso-muted); font-size: 10.5px; font-weight: 600; }
+.dso-facets { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.dso-facet { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; color: var(--dso-muted); font-size: 10.5px; line-height: 1.5; font-variant-numeric: tabular-nums; }
+.dso-facet-name { min-width: 0; overflow: hidden; color: var(--dso-text); font-weight: 550; text-overflow: ellipsis; white-space: nowrap; }
 .dso-diag-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 9px; margin-top: 9px; }
 .dso-diag-hint { color: var(--dso-faint); font-size: 10px; line-height: 1.5; }
 
@@ -1378,6 +1415,9 @@ html[data-dsh-optimizer-reduce-motion] [data-chat-flow] * {
   var SCROLL_QUIET_MS = 250;
   var EVENT_DURATION_THRESHOLD = 16;
   var REPORT_SCHEMA = "dsh-optimizer/diagnostics@1";
+  var FACET_AREAS = ["sidebar", "conversation", "input", "settings", "overlay", "other"];
+  var FACET_ACTIONS = ["press", "click", "key", "input", "scroll"];
+  var MODIFIER_KEYS = /* @__PURE__ */ new Set(["Shift", "Control", "Alt", "Meta", "CapsLock", "NumLock", "ScrollLock"]);
   function summarizeFrameIntervals(intervals) {
     const frames = Array.from(intervals).filter((value) => Number.isFinite(value) && value > 0);
     if (frames.length === 0) return { fps: 0, p95: 0, worst: 0 };
@@ -1388,6 +1428,19 @@ html[data-dsh-optimizer-reduce-motion] [data-chat-flow] * {
       p95: Number(sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.95))].toFixed(1)),
       worst: Number(Math.max(...frames).toFixed(1))
     };
+  }
+  function classifyInteractionArea(target) {
+    if (!target || typeof target.closest !== "function") return "other";
+    try {
+      if (target.closest('.dso-settings, [role="dialog"]')) return "settings";
+      if (target.closest("[data-composer-card], [data-composer-dock], [data-composer-overlay], [data-composer-input]")) return "input";
+      if (target.closest('textarea, input, [contenteditable="true"]')) return "input";
+      if (target.closest("[data-sidebar-list-area], [data-sidebar-scrollport], [data-sidebar-workspace-header], [data-sidebar-toggle], [data-sidebar-opener]")) return "sidebar";
+      if (target.closest("[data-conversation-session]")) return "conversation";
+      if (target.closest('[data-slot="shell.overlay"], [data-dso]')) return "overlay";
+    } catch {
+    }
+    return "other";
   }
   function summarizeLatencies(values) {
     const samples = Array.from(values).filter((value) => Number.isFinite(value) && value >= 0);
@@ -1452,6 +1505,9 @@ html[data-dsh-optimizer-reduce-motion] [data-chat-flow] * {
     let scrollFrames = [];
     let scrollSessions = 0;
     let scrollUntil = 0;
+    let scrollArea = "other";
+    let facetSamples = /* @__PURE__ */ new Map();
+    let facetScrollSessions = /* @__PURE__ */ new Map();
     let generation = 0;
     let visibilityBound = false;
     const listeners = /* @__PURE__ */ new Set();
@@ -1471,6 +1527,7 @@ html[data-dsh-optimizer-reduce-motion] [data-chat-flow] * {
       loafSupported: false,
       longAnimationFrames: { count: 0, durationMs: 0, blockingMs: 0, worstMs: 0 },
       scenarios: emptyScenarios(),
+      facets: facetsSnapshot(),
       nodes: 0,
       heapMb: null,
       startup,
@@ -1512,6 +1569,38 @@ html[data-dsh-optimizer-reduce-motion] [data-chat-flow] * {
         scroll: { sessions: scrollSessions, summary: summarizeFrameIntervals(scrollFrames) }
       };
     }
+    function facetList(area, action) {
+      const key = `${area}:${action}`;
+      let list = facetSamples.get(key);
+      if (!list) {
+        list = [];
+        facetSamples.set(key, list);
+      }
+      return list;
+    }
+    function facetsSnapshot(includeSamples = false) {
+      const result = {};
+      for (const area of FACET_AREAS) {
+        const entry = {};
+        for (const action of FACET_ACTIONS) {
+          const samples = facetSamples.get(`${area}:${action}`) ?? [];
+          if (action === "scroll") {
+            entry[action] = {
+              sessions: facetScrollSessions.get(area) ?? 0,
+              summary: summarizeFrameIntervals(samples),
+              ...includeSamples ? { samples: samplesForReport(samples) } : {}
+            };
+          } else {
+            entry[action] = {
+              summary: summarizeLatencies(samples),
+              ...includeSamples ? { samples: samplesForReport(samples) } : {}
+            };
+          }
+        }
+        result[area] = entry;
+      }
+      return result;
+    }
     function read() {
       let nodes = 0;
       let heapMb = null;
@@ -1540,6 +1629,7 @@ html[data-dsh-optimizer-reduce-motion] [data-chat-flow] * {
           worstMs: round(loafWorstMs)
         },
         scenarios: scenariosSnapshot(),
+        facets: facetsSnapshot(),
         nodes,
         heapMb,
         startup,
@@ -1556,7 +1646,10 @@ html[data-dsh-optimizer-reduce-motion] [data-chat-flow] * {
         if (delta > 0 && delta < 2e3) {
           intervals.push(delta);
           if (intervals.length > FRAME_WINDOW) intervals.splice(0, intervals.length - FRAME_WINDOW);
-          if (scrollUntil > 0 && timestamp <= scrollUntil) pushBounded(scrollFrames, delta);
+          if (scrollUntil > 0 && timestamp <= scrollUntil) {
+            pushBounded(scrollFrames, delta);
+            pushBounded(facetList(scrollArea, "scroll"), delta);
+          }
         }
       }
       lastFrame = timestamp;
@@ -1613,18 +1706,20 @@ html[data-dsh-optimizer-reduce-motion] [data-chat-flow] * {
       eventTimingSupported = observe("event", onEventTimings, { durationThreshold: EVENT_DURATION_THRESHOLD });
       loafSupported = observe("long-animation-frame", onLongAnimationFrame);
     }
-    function measureNextPaint(kind) {
+    function measureNextPaint(kind, area = null, action = null) {
       if (!running) return;
       const startedAt = now();
       const mine = generation;
-      const list = kind === "workspace" ? workspaceSamples : kind === "session" ? sessionSamples : typingSamples;
+      const list = kind === "workspace" ? workspaceSamples : kind === "session" ? sessionSamples : kind === "typing" ? typingSamples : null;
+      const facet = area && action ? facetList(area, action) : null;
       try {
         win.requestAnimationFrame(cost.wrap(() => {
           if (!running || mine !== generation) return;
           win.requestAnimationFrame(cost.wrap(() => {
             if (!running || mine !== generation) return;
             const duration = now() - startedAt;
-            if (Number.isFinite(duration) && duration >= 0) pushBounded(list, duration);
+            if (list && Number.isFinite(duration) && duration >= 0) pushBounded(list, duration);
+            if (facet && Number.isFinite(duration) && duration >= 0) pushBounded(facet, duration);
           }));
         }));
       } catch {
@@ -1639,6 +1734,8 @@ html[data-dsh-optimizer-reduce-motion] [data-chat-flow] * {
         if (!running || Number.isFinite(event?.button) && event.button !== 0) return;
         const target = event?.target;
         if (!target?.closest) return;
+        const area = classifyInteractionArea(target);
+        measureNextPaint(null, area, "click");
         const row = target.closest("[data-row-key]");
         if (!row || !isInteractiveTarget(target, row)) return;
         const key = row.getAttribute?.("data-row-key") ?? "";
@@ -1654,20 +1751,43 @@ html[data-dsh-optimizer-reduce-motion] [data-chat-flow] * {
         if (!target) return;
         const tag = String(target.tagName ?? "").toUpperCase();
         const editable = tag === "TEXTAREA" || tag === "INPUT" || target.isContentEditable === true || typeof target.closest === "function" && target.closest('[contenteditable="true"]') !== null;
-        if (editable) measureNextPaint("typing");
+        if (editable) measureNextPaint("typing", classifyInteractionArea(target), "input");
       } catch {
       }
     }
-    function onScroll() {
+    function onPointerDown(event) {
+      try {
+        if (!running || event?.isPrimary === false) return;
+        if (Number.isFinite(event?.button) && event.button !== 0) return;
+        measureNextPaint(null, classifyInteractionArea(event?.target), "press");
+      } catch {
+      }
+    }
+    function onKeyDown(event) {
+      try {
+        const key = String(event?.key ?? "");
+        if (!running || event?.repeat || !key || MODIFIER_KEYS.has(key)) return;
+        measureNextPaint(null, classifyInteractionArea(event?.target), "key");
+      } catch {
+      }
+    }
+    function onScroll(event) {
       if (!running) return;
       const current = now();
-      if (current > scrollUntil) scrollSessions += 1;
+      const area = classifyInteractionArea(event?.target);
+      if (current > scrollUntil) {
+        scrollSessions += 1;
+        facetScrollSessions.set(area, (facetScrollSessions.get(area) ?? 0) + 1);
+      }
+      scrollArea = area;
       scrollUntil = current + SCROLL_QUIET_MS;
     }
     function addListeners() {
       if (visibilityBound) return;
       doc.addEventListener("visibilitychange", tracked.onVisibility);
       doc.addEventListener("click", tracked.onClick, true);
+      doc.addEventListener("pointerdown", tracked.onPointerDown, true);
+      doc.addEventListener("keydown", tracked.onKeyDown, true);
       doc.addEventListener("input", tracked.onInput, true);
       doc.addEventListener("scroll", tracked.onScroll, { capture: true, passive: true });
       visibilityBound = true;
@@ -1676,6 +1796,8 @@ html[data-dsh-optimizer-reduce-motion] [data-chat-flow] * {
       if (!visibilityBound) return;
       doc.removeEventListener("visibilitychange", tracked.onVisibility);
       doc.removeEventListener("click", tracked.onClick, true);
+      doc.removeEventListener("pointerdown", tracked.onPointerDown, true);
+      doc.removeEventListener("keydown", tracked.onKeyDown, true);
       doc.removeEventListener("input", tracked.onInput, true);
       doc.removeEventListener("scroll", tracked.onScroll, { capture: true, passive: true });
       visibilityBound = false;
@@ -1703,6 +1825,9 @@ html[data-dsh-optimizer-reduce-motion] [data-chat-flow] * {
       scrollFrames = [];
       scrollSessions = 0;
       scrollUntil = 0;
+      scrollArea = "other";
+      facetSamples = /* @__PURE__ */ new Map();
+      facetScrollSessions = /* @__PURE__ */ new Map();
       lastFrame = 0;
       startObservers();
       addListeners();
@@ -1746,6 +1871,9 @@ html[data-dsh-optimizer-reduce-motion] [data-chat-flow] * {
       scrollFrames = [];
       scrollSessions = 0;
       scrollUntil = 0;
+      scrollArea = "other";
+      facetSamples = /* @__PURE__ */ new Map();
+      facetScrollSessions = /* @__PURE__ */ new Map();
       intervals = [];
       snapshot = {
         ...snapshot,
@@ -1761,6 +1889,7 @@ html[data-dsh-optimizer-reduce-motion] [data-chat-flow] * {
         loafSupported: false,
         longAnimationFrames: { count: 0, durationMs: 0, blockingMs: 0, worstMs: 0 },
         scenarios: emptyScenarios(),
+        facets: facetsSnapshot(),
         selfCost: cost.snapshot()
       };
       emit();
@@ -1813,13 +1942,16 @@ html[data-dsh-optimizer-reduce-motion] [data-chat-flow] * {
           session: { summary: summarizeLatencies(sessionSamples), samples: samplesForReport(sessionSamples) },
           typing: { summary: summarizeLatencies(typingSamples), samples: samplesForReport(typingSamples) },
           scroll: { sessions: scrollSessions, summary: summarizeFrameIntervals(scrollFrames), samples: samplesForReport(scrollFrames) }
-        }
+        },
+        facets: facetsSnapshot(true)
       };
     }
     tracked = {
       onFrame: cost.wrap(onFrame),
       onVisibility: cost.wrap(onVisibility),
       onClick: cost.wrap(onClick),
+      onPointerDown: cost.wrap(onPointerDown),
+      onKeyDown: cost.wrap(onKeyDown),
       onInput: cost.wrap(onInput),
       onScroll: cost.wrap(onScroll)
     };
@@ -2221,7 +2353,7 @@ ${JSON.stringify(canonical(query))}`, rpcId };
   var import_react3 = __toESM(__require("react"), 1);
 
   // src/client/version.js
-  var VERSION = "0.7.0";
+  var VERSION = "0.8.0";
 
   // src/client/ui.jsx
   function Icon({ name }) {
@@ -2514,6 +2646,31 @@ ${JSON.stringify(canonical(query))}`, rpcId };
     };
     const scroll = scenarios.scroll;
     const scrollValue = scroll?.sessions > 0 ? t("diag.scrollValue").replace("{sessions}", String(scroll.sessions)).replace("{fps}", String(scroll.summary?.fps ?? 0)).replace("{p95}", String(Math.round(scroll.summary?.p95 ?? 0))) : t("diag.noSamples");
+    const facetRows = [];
+    for (const area of ["sidebar", "conversation", "input", "settings", "overlay", "other"]) {
+      for (const action of ["press", "click", "key", "input", "scroll"]) {
+        const entry = snap.facets?.[area]?.[action];
+        const summary = entry?.summary;
+        if (!summary) continue;
+        if (action === "scroll") {
+          if (!entry.sessions) continue;
+          facetRows.push({
+            key: `${area}:${action}`,
+            worst: Number(summary.worst) || 0,
+            title: `${t(`diag.area.${area}`)} · ${t(`diag.action.${action}`)}`,
+            value: t("diag.facetScrollValue").replace("{sessions}", String(entry.sessions)).replace("{fps}", String(summary.fps ?? 0)).replace("{p95}", String(Math.round(summary.p95 ?? 0))).replace("{worst}", String(Math.round(summary.worst ?? 0)))
+          });
+        } else if (summary.count) {
+          facetRows.push({
+            key: `${area}:${action}`,
+            worst: Number(summary.worst) || 0,
+            title: `${t(`diag.area.${area}`)} · ${t(`diag.action.${action}`)}`,
+            value: t("diag.facetValue").replace("{count}", String(summary.count)).replace("{p95}", String(Math.round(summary.p95))).replace("{worst}", String(Math.round(summary.worst)))
+          });
+        }
+      }
+    }
+    facetRows.sort((a, b) => b.worst - a.worst);
     const interactions = snap.interactions ?? { count: 0, p95: 0, worst: 0 };
     const incidentText = !snap.eventTimingSupported ? t("diag.eventUnsupported") : interactions.count > 0 ? t("diag.eventValue").replace("{p95}", String(Math.round(interactions.p95))).replace("{worst}", String(Math.round(interactions.worst))) : t("diag.noSamples");
     const loaf = snap.longAnimationFrames ?? { count: 0, durationMs: 0, blockingMs: 0 };
@@ -2631,7 +2788,7 @@ ${JSON.stringify(canonical(query))}`, rpcId };
         desc: t("diag.desc"),
         control: /* @__PURE__ */ import_react3.default.createElement(StatusSwitch, { checked: state.diagnostics, onChange: (value) => update({ diagnostics: value }), label: t("diag.label") })
       }
-    ), state.diagnostics && /* @__PURE__ */ import_react3.default.createElement("div", { className: "dso-diag" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "dso-diag-head" }, /* @__PURE__ */ import_react3.default.createElement("span", { className: `dso-live${live ? "" : " is-idle"}`, "aria-hidden": "true" }), live ? t("diag.live") : t("diag.idle")), /* @__PURE__ */ import_react3.default.createElement("dl", { className: "dso-stats" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "dso-stat" }, /* @__PURE__ */ import_react3.default.createElement("dt", null, t("diag.fps")), /* @__PURE__ */ import_react3.default.createElement("dd", null, speed)), /* @__PURE__ */ import_react3.default.createElement("div", { className: "dso-stat" }, /* @__PURE__ */ import_react3.default.createElement("dt", null, t("diag.p95")), /* @__PURE__ */ import_react3.default.createElement("dd", null, p95)), /* @__PURE__ */ import_react3.default.createElement("div", { className: "dso-stat" }, /* @__PURE__ */ import_react3.default.createElement("dt", null, t("diag.worst")), /* @__PURE__ */ import_react3.default.createElement("dd", null, worst)), /* @__PURE__ */ import_react3.default.createElement("div", { className: "dso-stat" }, /* @__PURE__ */ import_react3.default.createElement("dt", null, t("diag.longTasks")), /* @__PURE__ */ import_react3.default.createElement("dd", null, long)), /* @__PURE__ */ import_react3.default.createElement("div", { className: "dso-stat" }, /* @__PURE__ */ import_react3.default.createElement("dt", null, t("diag.longMs")), /* @__PURE__ */ import_react3.default.createElement("dd", null, longMs)), /* @__PURE__ */ import_react3.default.createElement("div", { className: "dso-stat" }, /* @__PURE__ */ import_react3.default.createElement("dt", null, t("diag.heap")), /* @__PURE__ */ import_react3.default.createElement("dd", null, heap))), /* @__PURE__ */ import_react3.default.createElement("p", { className: "dso-diag-note" }, t("diag.nodes"), " ", nodes, " · ", t("diag.updated"), snap.running && !snap.longTasksSupported ? ` · ${t("diag.longtaskUnsupported")}` : ""), /* @__PURE__ */ import_react3.default.createElement("p", { className: "dso-diag-load" }, /* @__PURE__ */ import_react3.default.createElement("span", null, t("diag.startup")), " · ", t("diag.domReady"), " ", bootMs(startup.domReadyMs), " · ", t("diag.fcp"), " ", bootMs(startup.fcpMs), " · ", t("diag.load"), " ", bootMs(startup.loadMs), " · ", t("diag.resources"), " ", bootResources), /* @__PURE__ */ import_react3.default.createElement("div", { className: "dso-diag-selfcost" }, /* @__PURE__ */ import_react3.default.createElement("span", { className: "dso-diag-selfcost-title" }, t("diag.selfCost")), /* @__PURE__ */ import_react3.default.createElement("span", { className: "dso-diag-selfcost-value" }, selfCostText)), /* @__PURE__ */ import_react3.default.createElement("p", { className: "dso-diag-note" }, t("diag.selfCostNote")), /* @__PURE__ */ import_react3.default.createElement("div", { className: "dso-diag-scenarios" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "dso-diag-scenarios-title" }, t("diag.scenariosTitle")), /* @__PURE__ */ import_react3.default.createElement("dl", { className: "dso-scenarios" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "dso-scenario" }, /* @__PURE__ */ import_react3.default.createElement("dt", null, t("diag.scene.workspace")), /* @__PURE__ */ import_react3.default.createElement("dd", null, scenarioValue("workspace"))), /* @__PURE__ */ import_react3.default.createElement("div", { className: "dso-scenario" }, /* @__PURE__ */ import_react3.default.createElement("dt", null, t("diag.scene.session")), /* @__PURE__ */ import_react3.default.createElement("dd", null, scenarioValue("session"))), /* @__PURE__ */ import_react3.default.createElement("div", { className: "dso-scenario" }, /* @__PURE__ */ import_react3.default.createElement("dt", null, t("diag.scene.scroll")), /* @__PURE__ */ import_react3.default.createElement("dd", null, scrollValue)), /* @__PURE__ */ import_react3.default.createElement("div", { className: "dso-scenario" }, /* @__PURE__ */ import_react3.default.createElement("dt", null, t("diag.scene.typing")), /* @__PURE__ */ import_react3.default.createElement("dd", null, scenarioValue("typing")))), /* @__PURE__ */ import_react3.default.createElement("p", { className: "dso-diag-observation" }, /* @__PURE__ */ import_react3.default.createElement("span", null, t("diag.eventTiming")), " ", incidentText), /* @__PURE__ */ import_react3.default.createElement("p", { className: "dso-diag-observation" }, /* @__PURE__ */ import_react3.default.createElement("span", null, t("diag.loaf")), " ", loafText), /* @__PURE__ */ import_react3.default.createElement("div", { className: "dso-diag-actions" }, /* @__PURE__ */ import_react3.default.createElement("button", { type: "button", className: "dso-update-button", onClick: exportReport }, t("diag.export")), /* @__PURE__ */ import_react3.default.createElement("span", { className: "dso-diag-hint" }, t("diag.exportHint"))), exportError && /* @__PURE__ */ import_react3.default.createElement("p", { className: "dso-update-error" }, t("diag.exportFailed"), ": ", exportError), /* @__PURE__ */ import_react3.default.createElement("p", { className: "dso-diag-note" }, t("diag.privacyNote"))))), updateStore && /* @__PURE__ */ import_react3.default.createElement(UpdateCard, { t, updateStore, settings }), /* @__PURE__ */ import_react3.default.createElement("footer", { className: "dso-footer" }, /* @__PURE__ */ import_react3.default.createElement("span", { className: "dso-footer-note" }, /* @__PURE__ */ import_react3.default.createElement(Icon, { name: "lock" }), t("footer.note")), /* @__PURE__ */ import_react3.default.createElement("button", { type: "button", className: "dso-reset", onClick: () => settings.reset() }, t("footer.reset"))));
+    ), state.diagnostics && /* @__PURE__ */ import_react3.default.createElement("div", { className: "dso-diag" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "dso-diag-head" }, /* @__PURE__ */ import_react3.default.createElement("span", { className: `dso-live${live ? "" : " is-idle"}`, "aria-hidden": "true" }), live ? t("diag.live") : t("diag.idle")), /* @__PURE__ */ import_react3.default.createElement("dl", { className: "dso-stats" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "dso-stat" }, /* @__PURE__ */ import_react3.default.createElement("dt", null, t("diag.fps")), /* @__PURE__ */ import_react3.default.createElement("dd", null, speed)), /* @__PURE__ */ import_react3.default.createElement("div", { className: "dso-stat" }, /* @__PURE__ */ import_react3.default.createElement("dt", null, t("diag.p95")), /* @__PURE__ */ import_react3.default.createElement("dd", null, p95)), /* @__PURE__ */ import_react3.default.createElement("div", { className: "dso-stat" }, /* @__PURE__ */ import_react3.default.createElement("dt", null, t("diag.worst")), /* @__PURE__ */ import_react3.default.createElement("dd", null, worst)), /* @__PURE__ */ import_react3.default.createElement("div", { className: "dso-stat" }, /* @__PURE__ */ import_react3.default.createElement("dt", null, t("diag.longTasks")), /* @__PURE__ */ import_react3.default.createElement("dd", null, long)), /* @__PURE__ */ import_react3.default.createElement("div", { className: "dso-stat" }, /* @__PURE__ */ import_react3.default.createElement("dt", null, t("diag.longMs")), /* @__PURE__ */ import_react3.default.createElement("dd", null, longMs)), /* @__PURE__ */ import_react3.default.createElement("div", { className: "dso-stat" }, /* @__PURE__ */ import_react3.default.createElement("dt", null, t("diag.heap")), /* @__PURE__ */ import_react3.default.createElement("dd", null, heap))), /* @__PURE__ */ import_react3.default.createElement("p", { className: "dso-diag-note" }, t("diag.nodes"), " ", nodes, " · ", t("diag.updated"), snap.running && !snap.longTasksSupported ? ` · ${t("diag.longtaskUnsupported")}` : ""), /* @__PURE__ */ import_react3.default.createElement("p", { className: "dso-diag-load" }, /* @__PURE__ */ import_react3.default.createElement("span", null, t("diag.startup")), " · ", t("diag.domReady"), " ", bootMs(startup.domReadyMs), " · ", t("diag.fcp"), " ", bootMs(startup.fcpMs), " · ", t("diag.load"), " ", bootMs(startup.loadMs), " · ", t("diag.resources"), " ", bootResources), /* @__PURE__ */ import_react3.default.createElement("div", { className: "dso-diag-selfcost" }, /* @__PURE__ */ import_react3.default.createElement("span", { className: "dso-diag-selfcost-title" }, t("diag.selfCost")), /* @__PURE__ */ import_react3.default.createElement("span", { className: "dso-diag-selfcost-value" }, selfCostText)), /* @__PURE__ */ import_react3.default.createElement("p", { className: "dso-diag-note" }, t("diag.selfCostNote")), /* @__PURE__ */ import_react3.default.createElement("div", { className: "dso-diag-scenarios" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "dso-diag-scenarios-title" }, t("diag.scenariosTitle")), /* @__PURE__ */ import_react3.default.createElement("dl", { className: "dso-scenarios" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "dso-scenario" }, /* @__PURE__ */ import_react3.default.createElement("dt", null, t("diag.scene.workspace")), /* @__PURE__ */ import_react3.default.createElement("dd", null, scenarioValue("workspace"))), /* @__PURE__ */ import_react3.default.createElement("div", { className: "dso-scenario" }, /* @__PURE__ */ import_react3.default.createElement("dt", null, t("diag.scene.session")), /* @__PURE__ */ import_react3.default.createElement("dd", null, scenarioValue("session"))), /* @__PURE__ */ import_react3.default.createElement("div", { className: "dso-scenario" }, /* @__PURE__ */ import_react3.default.createElement("dt", null, t("diag.scene.scroll")), /* @__PURE__ */ import_react3.default.createElement("dd", null, scrollValue)), /* @__PURE__ */ import_react3.default.createElement("div", { className: "dso-scenario" }, /* @__PURE__ */ import_react3.default.createElement("dt", null, t("diag.scene.typing")), /* @__PURE__ */ import_react3.default.createElement("dd", null, scenarioValue("typing")))), /* @__PURE__ */ import_react3.default.createElement("p", { className: "dso-diag-observation" }, /* @__PURE__ */ import_react3.default.createElement("span", null, t("diag.eventTiming")), " ", incidentText), /* @__PURE__ */ import_react3.default.createElement("p", { className: "dso-diag-observation" }, /* @__PURE__ */ import_react3.default.createElement("span", null, t("diag.loaf")), " ", loafText), /* @__PURE__ */ import_react3.default.createElement("div", { className: "dso-diag-facets" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "dso-diag-facets-title" }, t("diag.facetsTitle")), facetRows.length === 0 ? /* @__PURE__ */ import_react3.default.createElement("p", { className: "dso-diag-note" }, t("diag.noSamples")) : /* @__PURE__ */ import_react3.default.createElement("ul", { className: "dso-facets" }, facetRows.slice(0, 8).map((row) => /* @__PURE__ */ import_react3.default.createElement("li", { className: "dso-facet", key: row.key }, /* @__PURE__ */ import_react3.default.createElement("span", { className: "dso-facet-name" }, row.title), /* @__PURE__ */ import_react3.default.createElement("span", null, row.value)))), facetRows.length > 8 && /* @__PURE__ */ import_react3.default.createElement("p", { className: "dso-diag-note" }, t("diag.facetMore").replace("{count}", String(facetRows.length - 8))), /* @__PURE__ */ import_react3.default.createElement("p", { className: "dso-diag-note" }, t("diag.facetNote"))), /* @__PURE__ */ import_react3.default.createElement("div", { className: "dso-diag-actions" }, /* @__PURE__ */ import_react3.default.createElement("button", { type: "button", className: "dso-update-button", onClick: exportReport }, t("diag.export")), /* @__PURE__ */ import_react3.default.createElement("span", { className: "dso-diag-hint" }, t("diag.exportHint"))), exportError && /* @__PURE__ */ import_react3.default.createElement("p", { className: "dso-update-error" }, t("diag.exportFailed"), ": ", exportError), /* @__PURE__ */ import_react3.default.createElement("p", { className: "dso-diag-note" }, t("diag.privacyNote"))))), updateStore && /* @__PURE__ */ import_react3.default.createElement(UpdateCard, { t, updateStore, settings }), /* @__PURE__ */ import_react3.default.createElement("footer", { className: "dso-footer" }, /* @__PURE__ */ import_react3.default.createElement("span", { className: "dso-footer-note" }, /* @__PURE__ */ import_react3.default.createElement(Icon, { name: "lock" }), t("footer.note")), /* @__PURE__ */ import_react3.default.createElement("button", { type: "button", className: "dso-reset", onClick: () => settings.reset() }, t("footer.reset"))));
   }
 
   // src/client/index.jsx

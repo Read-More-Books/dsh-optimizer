@@ -6,6 +6,9 @@ const SCENARIO_WINDOW = 360
 const SCROLL_QUIET_MS = 250
 const EVENT_DURATION_THRESHOLD = 16
 export const REPORT_SCHEMA = 'dsh-optimizer/diagnostics@1'
+export const FACET_AREAS = ['sidebar', 'conversation', 'input', 'settings', 'overlay', 'other']
+export const FACET_ACTIONS = ['press', 'click', 'key', 'input', 'scroll']
+const MODIFIER_KEYS = new Set(['Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'NumLock', 'ScrollLock'])
 
 /** Pure summary so frame math is unit-testable without a browser. */
 export function summarizeFrameIntervals(intervals) {
@@ -18,6 +21,24 @@ export function summarizeFrameIntervals(intervals) {
     p95: Number(sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.95))].toFixed(1)),
     worst: Number(Math.max(...frames).toFixed(1)),
   }
+
+}
+
+/**
+ * Classify an event target into a fixed, non-identifying UI surface. Only the
+ * category leaves the monitor; the element, its label and its text do not.
+ */
+export function classifyInteractionArea(target) {
+  if (!target || typeof target.closest !== 'function') return 'other'
+  try {
+    if (target.closest('.dso-settings, [role="dialog"]')) return 'settings'
+    if (target.closest('[data-composer-card], [data-composer-dock], [data-composer-overlay], [data-composer-input]')) return 'input'
+    if (target.closest('textarea, input, [contenteditable="true"]')) return 'input'
+    if (target.closest('[data-sidebar-list-area], [data-sidebar-scrollport], [data-sidebar-workspace-header], [data-sidebar-toggle], [data-sidebar-opener]')) return 'sidebar'
+    if (target.closest('[data-conversation-session]')) return 'conversation'
+    if (target.closest('[data-slot="shell.overlay"], [data-dso]')) return 'overlay'
+  } catch { /* A detached or exotic target is simply "other". */ }
+  return 'other'
 }
 
 /** Summary for click/input response samples and Event Timing entries. */
@@ -102,6 +123,9 @@ export function createPerfMonitor({ window: win, document: doc, ownCost }) {
   let scrollFrames = []
   let scrollSessions = 0
   let scrollUntil = 0
+  let scrollArea = 'other'
+  let facetSamples = new Map()
+  let facetScrollSessions = new Map()
   let generation = 0
   let visibilityBound = false
   const listeners = new Set()
@@ -122,6 +146,7 @@ export function createPerfMonitor({ window: win, document: doc, ownCost }) {
     loafSupported: false,
     longAnimationFrames: { count: 0, durationMs: 0, blockingMs: 0, worstMs: 0 },
     scenarios: emptyScenarios(),
+    facets: facetsSnapshot(),
     nodes: 0,
     heapMb: null,
     startup,
@@ -165,6 +190,40 @@ export function createPerfMonitor({ window: win, document: doc, ownCost }) {
     }
   }
 
+  function facetList(area, action) {
+    const key = `${area}:${action}`
+    let list = facetSamples.get(key)
+    if (!list) {
+      list = []
+      facetSamples.set(key, list)
+    }
+    return list
+  }
+
+  function facetsSnapshot(includeSamples = false) {
+    const result = {}
+    for (const area of FACET_AREAS) {
+      const entry = {}
+      for (const action of FACET_ACTIONS) {
+        const samples = facetSamples.get(`${area}:${action}`) ?? []
+        if (action === 'scroll') {
+          entry[action] = {
+            sessions: facetScrollSessions.get(area) ?? 0,
+            summary: summarizeFrameIntervals(samples),
+            ...(includeSamples ? { samples: samplesForReport(samples) } : {}),
+          }
+        } else {
+          entry[action] = {
+            summary: summarizeLatencies(samples),
+            ...(includeSamples ? { samples: samplesForReport(samples) } : {}),
+          }
+        }
+      }
+      result[area] = entry
+    }
+    return result
+  }
+
   function read() {
     let nodes = 0
     let heapMb = null
@@ -190,6 +249,7 @@ export function createPerfMonitor({ window: win, document: doc, ownCost }) {
         worstMs: round(loafWorstMs),
       },
       scenarios: scenariosSnapshot(),
+      facets: facetsSnapshot(),
       nodes,
       heapMb,
       startup,
@@ -208,7 +268,10 @@ export function createPerfMonitor({ window: win, document: doc, ownCost }) {
       if (delta > 0 && delta < 2000) {
         intervals.push(delta)
         if (intervals.length > FRAME_WINDOW) intervals.splice(0, intervals.length - FRAME_WINDOW)
-        if (scrollUntil > 0 && timestamp <= scrollUntil) pushBounded(scrollFrames, delta)
+        if (scrollUntil > 0 && timestamp <= scrollUntil) {
+          pushBounded(scrollFrames, delta)
+          pushBounded(facetList(scrollArea, 'scroll'), delta)
+        }
       }
     }
     lastFrame = timestamp
@@ -276,18 +339,22 @@ export function createPerfMonitor({ window: win, document: doc, ownCost }) {
    * A scenario marks the next two animation frames: the first callback runs
    * before rendering, the second after the browser has had a frame to paint.
    */
-  function measureNextPaint(kind) {
+  function measureNextPaint(kind, area = null, action = null) {
     if (!running) return
     const startedAt = now()
     const mine = generation
-    const list = kind === 'workspace' ? workspaceSamples : kind === 'session' ? sessionSamples : typingSamples
+    const list = kind === 'workspace' ? workspaceSamples
+      : kind === 'session' ? sessionSamples
+        : kind === 'typing' ? typingSamples : null
+    const facet = area && action ? facetList(area, action) : null
     try {
       win.requestAnimationFrame(cost.wrap(() => {
         if (!running || mine !== generation) return
         win.requestAnimationFrame(cost.wrap(() => {
           if (!running || mine !== generation) return
           const duration = now() - startedAt
-          if (Number.isFinite(duration) && duration >= 0) pushBounded(list, duration)
+          if (list && Number.isFinite(duration) && duration >= 0) pushBounded(list, duration)
+          if (facet && Number.isFinite(duration) && duration >= 0) pushBounded(facet, duration)
         }))
       }))
     } catch { /* Diagnostics never block the interaction it measures. */ }
@@ -303,6 +370,8 @@ export function createPerfMonitor({ window: win, document: doc, ownCost }) {
       if (!running || (Number.isFinite(event?.button) && event.button !== 0)) return
       const target = event?.target
       if (!target?.closest) return
+      const area = classifyInteractionArea(target)
+      measureNextPaint(null, area, 'click')
       const row = target.closest('[data-row-key]')
       if (!row || !isInteractiveTarget(target, row)) return
       const key = row.getAttribute?.('data-row-key') ?? ''
@@ -319,14 +388,35 @@ export function createPerfMonitor({ window: win, document: doc, ownCost }) {
       const tag = String(target.tagName ?? '').toUpperCase()
       const editable = tag === 'TEXTAREA' || tag === 'INPUT' || target.isContentEditable === true
         || (typeof target.closest === 'function' && target.closest('[contenteditable="true"]') !== null)
-      if (editable) measureNextPaint('typing')
+      if (editable) measureNextPaint('typing', classifyInteractionArea(target), 'input')
     } catch { /* Never let attribution break typing. */ }
   }
 
-  function onScroll() {
+  function onPointerDown(event) {
+    try {
+      if (!running || event?.isPrimary === false) return
+      if (Number.isFinite(event?.button) && event.button !== 0) return
+      measureNextPaint(null, classifyInteractionArea(event?.target), 'press')
+    } catch { /* Never let attribution break pointer input. */ }
+  }
+
+  function onKeyDown(event) {
+    try {
+      const key = String(event?.key ?? '')
+      if (!running || event?.repeat || !key || MODIFIER_KEYS.has(key)) return
+      measureNextPaint(null, classifyInteractionArea(event?.target), 'key')
+    } catch { /* Never let attribution break keyboard input. */ }
+  }
+
+  function onScroll(event) {
     if (!running) return
     const current = now()
-    if (current > scrollUntil) scrollSessions += 1
+    const area = classifyInteractionArea(event?.target)
+    if (current > scrollUntil) {
+      scrollSessions += 1
+      facetScrollSessions.set(area, (facetScrollSessions.get(area) ?? 0) + 1)
+    }
+    scrollArea = area
     scrollUntil = current + SCROLL_QUIET_MS
   }
 
@@ -334,6 +424,8 @@ export function createPerfMonitor({ window: win, document: doc, ownCost }) {
     if (visibilityBound) return
     doc.addEventListener('visibilitychange', tracked.onVisibility)
     doc.addEventListener('click', tracked.onClick, true)
+    doc.addEventListener('pointerdown', tracked.onPointerDown, true)
+    doc.addEventListener('keydown', tracked.onKeyDown, true)
     doc.addEventListener('input', tracked.onInput, true)
     doc.addEventListener('scroll', tracked.onScroll, { capture: true, passive: true })
     visibilityBound = true
@@ -343,6 +435,8 @@ export function createPerfMonitor({ window: win, document: doc, ownCost }) {
     if (!visibilityBound) return
     doc.removeEventListener('visibilitychange', tracked.onVisibility)
     doc.removeEventListener('click', tracked.onClick, true)
+    doc.removeEventListener('pointerdown', tracked.onPointerDown, true)
+    doc.removeEventListener('keydown', tracked.onKeyDown, true)
     doc.removeEventListener('input', tracked.onInput, true)
     doc.removeEventListener('scroll', tracked.onScroll, { capture: true, passive: true })
     visibilityBound = false
@@ -371,6 +465,9 @@ export function createPerfMonitor({ window: win, document: doc, ownCost }) {
     scrollFrames = []
     scrollSessions = 0
     scrollUntil = 0
+    scrollArea = 'other'
+    facetSamples = new Map()
+    facetScrollSessions = new Map()
     lastFrame = 0
     startObservers()
     addListeners()
@@ -409,6 +506,9 @@ export function createPerfMonitor({ window: win, document: doc, ownCost }) {
     scrollFrames = []
     scrollSessions = 0
     scrollUntil = 0
+    scrollArea = 'other'
+    facetSamples = new Map()
+    facetScrollSessions = new Map()
     intervals = []
     snapshot = {
       ...snapshot,
@@ -424,6 +524,7 @@ export function createPerfMonitor({ window: win, document: doc, ownCost }) {
       loafSupported: false,
       longAnimationFrames: { count: 0, durationMs: 0, blockingMs: 0, worstMs: 0 },
       scenarios: emptyScenarios(),
+      facets: facetsSnapshot(),
       selfCost: cost.snapshot(),
     }
     emit()
@@ -481,6 +582,7 @@ export function createPerfMonitor({ window: win, document: doc, ownCost }) {
         typing: { summary: summarizeLatencies(typingSamples), samples: samplesForReport(typingSamples) },
         scroll: { sessions: scrollSessions, summary: summarizeFrameIntervals(scrollFrames), samples: samplesForReport(scrollFrames) },
       },
+      facets: facetsSnapshot(true),
     }
   }
 
@@ -488,6 +590,8 @@ export function createPerfMonitor({ window: win, document: doc, ownCost }) {
     onFrame: cost.wrap(onFrame),
     onVisibility: cost.wrap(onVisibility),
     onClick: cost.wrap(onClick),
+    onPointerDown: cost.wrap(onPointerDown),
+    onKeyDown: cost.wrap(onKeyDown),
     onInput: cost.wrap(onInput),
     onScroll: cost.wrap(onScroll),
   }
